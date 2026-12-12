@@ -52,34 +52,15 @@ function jelly(age: number) {
   return 0.16 * Math.sin(t * Math.PI * 3) * (1 - t) * (1 - t);
 }
 
-/** Four-point cartoon sparkle. */
-function drawSparkle(c: SkCanvas, x: number, y: number, size: number, rot: number) {
-  const b = Skia.PathBuilder.Make();
-  const w = size * 0.28;
-  for (let i = 0; i < 4; i++) {
-    const a = rot + (i * Math.PI) / 2;
-    const tip = [x + Math.cos(a) * size, y + Math.sin(a) * size];
-    const side = [x + Math.cos(a + Math.PI / 4) * w, y + Math.sin(a + Math.PI / 4) * w];
-    if (i === 0) b.moveTo(tip[0], tip[1]);
-    else b.lineTo(tip[0], tip[1]);
-    b.lineTo(side[0], side[1]);
-  }
-  b.close();
-  const path = b.build();
-  c.drawPath(path, fill);
-  inkStroke.setStrokeWidth(Math.max(1.2, size * 0.14));
-  c.drawPath(path, inkStroke);
-}
-
 /** Screen shake from recent big merges, in world units. */
 function shakeOffset(bursts: Burst[], time: number): [number, number] {
   let amp = 0;
   for (const b of bursts) {
     if (b.tier < EFFECTS.shakeFromTier) continue;
     const p = b.age / EFFECTS.burstMs;
-    amp = Math.max(amp, (1 - p) * (1 - p) * (2 + (b.tier - EFFECTS.shakeFromTier) * 2.2));
+    amp = Math.max(amp, (1 - p) * (1 - p) * (0.8 + (b.tier - EFFECTS.shakeFromTier) * 0.6));
   }
-  if (amp < 0.2) return [0, 0];
+  if (amp < 0.1) return [0, 0];
   return [Math.sin(time * 0.09) * amp, Math.cos(time * 0.071) * amp * 0.7];
 }
 
@@ -118,16 +99,6 @@ function drawBurst(c: SkCanvas, b: Burst, theme: Theme) {
     const a = (i / BURST_DOTS) * Math.PI * 2 + b.tier; // tier offset so bursts don't all look identical
     const d = b.r * (1 + 0.9 * p);
     c.drawCircle(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, Math.max(1.5, b.r * 0.12 * fade), fill);
-  }
-  // Sparkles popping around: grow then shrink, more for bigger pieces
-  const n = 3 + Math.min(5, b.tier);
-  fill.setColor(color('#FFE14D'));
-  fill.setAlphaf(1);
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + b.tier * 0.7 + 0.4;
-    const d = b.r * (0.7 + 0.8 * p) * (i % 2 ? 1 : 1.2);
-    const size = Math.max(3, b.r * 0.22) * Math.sin(Math.min(1, p * 1.3) * Math.PI);
-    if (size > 0.5) drawSparkle(c, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, size, p * 2 + i);
   }
 }
 

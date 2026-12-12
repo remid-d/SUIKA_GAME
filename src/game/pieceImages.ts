@@ -1,4 +1,4 @@
-// Pictures used for pieces instead of the code-drawn style (Fruits, Sports and Ocean themes).
+// Pictures used for pieces instead of the code-drawn style (every theme except Gems so far).
 //
 // Each PNG is square and transparent, with the subject's body circle centered.
 // `pad` is the image half-size in piece radii: 1 means the picture is exactly the
@@ -60,6 +60,38 @@ const SETS: Partial<Record<ThemeId, PictureSet>> = {
       require('../../assets/pieces/ocean/09-dolphin.png'),
       require('../../assets/pieces/ocean/10-shark.png'),
       require('../../assets/pieces/ocean/11-whale.png'),
+    ],
+  },
+  animals: {
+    pad: 1.06, // ears and the panda's bamboo
+    sources: [
+      require('../../assets/pieces/animals/01-mouse.png'),
+      require('../../assets/pieces/animals/02-hamster.png'),
+      require('../../assets/pieces/animals/03-rabbit.png'),
+      require('../../assets/pieces/animals/04-cat.png'),
+      require('../../assets/pieces/animals/05-fox.png'),
+      require('../../assets/pieces/animals/06-dog.png'),
+      require('../../assets/pieces/animals/07-panda.png'),
+      require('../../assets/pieces/animals/08-lion.png'),
+      require('../../assets/pieces/animals/09-bear.png'),
+      require('../../assets/pieces/animals/10-hippo.png'),
+      require('../../assets/pieces/animals/11-elephant.png'),
+    ],
+  },
+  space: {
+    pad: 1, // round planets
+    sources: [
+      require('../../assets/pieces/space/01-asteroid.png'),
+      require('../../assets/pieces/space/02-moon.png'),
+      require('../../assets/pieces/space/03-mercury.png'),
+      require('../../assets/pieces/space/04-mars.png'),
+      require('../../assets/pieces/space/05-venus.png'),
+      require('../../assets/pieces/space/06-earth.png'),
+      require('../../assets/pieces/space/07-neptune.png'),
+      require('../../assets/pieces/space/08-uranus.png'),
+      require('../../assets/pieces/space/09-saturn.png'),
+      require('../../assets/pieces/space/10-jupiter.png'),
+      require('../../assets/pieces/space/11-sun.png'),
     ],
   },
 };

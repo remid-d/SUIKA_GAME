@@ -44,7 +44,7 @@ export const GAME_OVER = {
 
 export const EFFECTS = {
   popMs: 180, // new piece grows in with a small overshoot
-  burstMs: 600, // ring + particles + sparkles after a merge
+  burstMs: 600, // ring + particles after a merge
   jellyMs: 520, // a new piece wobbles like jelly after popping in
   shakeFromTier: 6, // merges making this tier or bigger shake the screen
 };
