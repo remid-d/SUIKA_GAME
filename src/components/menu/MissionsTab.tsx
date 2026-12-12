@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { DAILY_BONUS } from '../../game/economy';
 import { feedback } from '../../game/feedback';
-import { ACHIEVEMENTS, dailyMissions, missionProgress, type Mission, type Stats } from '../../game/missions';
+import { achievementLadder, dailyMissions, missionProgress, type Mission, type Stats } from '../../game/missions';
 import { THEMES } from '../../game/themes';
 import { useSettings } from '../../settings/SettingsContext';
 import { ButtonLabel, Chunky, Sticker, T, Tag } from '../../ui/kit';
@@ -14,10 +14,10 @@ export function MissionsTab() {
   const { ui } = s;
   const theme = THEMES[s.themeId];
   const daily = dailyMissions(s.day);
-  // Unclaimed first, then claimed.
-  const achievements = [...ACHIEVEMENTS].sort(
-    (a, b) => Number(s.achievements.includes(a.id)) - Number(s.achievements.includes(b.id)),
-  );
+  // One step per chain: ready to claim first, finished chains last.
+  const rank = (a: ReturnType<typeof achievementLadder>[number]) =>
+    a.claimed ? 2 : missionProgress(a.mission, s.life).done ? 0 : 1;
+  const achievements = achievementLadder(s.achievements).sort((a, b) => rank(a) - rank(b));
 
   const claim = (id: string) => {
     if (s.claimMission(id) > 0) feedback.coins();
@@ -70,15 +70,16 @@ export function MissionsTab() {
           Achievements
         </Tag>
       </View>
-      {achievements.map((m, i) => (
+      {achievements.map((a, i) => (
         <MissionRow
-          key={m.id}
+          key={a.mission.id}
           index={i + 3}
-          mission={m}
-          title={m.title(theme)}
+          mission={a.mission}
+          title={a.mission.title(theme)}
+          level={a.steps > 1 ? `Lv ${a.step}/${a.steps}` : undefined}
           stats={s.life}
-          claimed={s.achievements.includes(m.id)}
-          onClaim={() => claim(m.id)}
+          claimed={a.claimed}
+          onClaim={() => claim(a.mission.id)}
         />
       ))}
     </View>
@@ -89,6 +90,7 @@ function MissionRow({
   index,
   mission,
   title,
+  level,
   stats,
   claimed,
   onClaim,
@@ -96,6 +98,7 @@ function MissionRow({
   index: number;
   mission: Mission;
   title: string;
+  level?: string;
   stats: Stats;
   claimed: boolean;
   onClaim: () => void;
@@ -106,9 +109,18 @@ function MissionRow({
   return (
     <Sticker color={color} tilt={index % 2 ? 0.8 : -0.8} style={[styles.row, claimed && { opacity: 0.6 }]}>
       <View style={{ flex: 1 }}>
-        <T font="bold" size={15}>
-          {title}
-        </T>
+        <View style={styles.titleLine}>
+          <T font="bold" size={15} style={{ flexShrink: 1 }}>
+            {title}
+          </T>
+          {level && (
+            <View style={styles.level}>
+              <T font="display" size={11} style={{ marginTop: 2 }}>
+                {level}
+              </T>
+            </View>
+          )}
+        </View>
         <View style={styles.progressRow}>
           <View style={styles.bar}>
             <View style={[styles.barFill, { width: `${p.ratio * 100}%` }]} />
@@ -151,6 +163,8 @@ const styles = StyleSheet.create({
   daily: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 12, borderRadius: 18 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  level: { backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: INK, borderRadius: 8, paddingHorizontal: 5 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   bar: { flex: 1, height: 14, borderRadius: 7, overflow: 'hidden', borderWidth: 2.5, borderColor: INK, backgroundColor: '#FFFFFF' },
   barFill: { height: '100%', backgroundColor: INK },

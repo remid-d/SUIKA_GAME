@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { DAILY_BONUS, gameReward, THEME_PRICES, today, type Reward } from '../game/economy';
 import { setFeedbackOptions } from '../game/feedback';
 import {
-  ACHIEVEMENTS,
+  achievementLadder,
   addGame,
   addMerge,
   addPiece,
@@ -93,6 +93,8 @@ function sanitizeStats(raw: unknown): Stats {
     bestScore: n(r.bestScore, 0),
     bestTier: n(r.bestTier, -1),
     bestCombo: n(r.bestCombo, 0),
+    giants: n(r.giants, 0),
+    totalScore: n(r.totalScore, 0),
   };
 }
 
@@ -112,6 +114,9 @@ function sanitizeProgress(raw: unknown, settings: Settings, hadSettings: boolean
   }
   const life = sanitizeStats(r?.life);
   life.bestScore = Math.max(life.bestScore, best);
+  // Biggest pieces made before this counter existed are in the per-theme records.
+  const giantsInRecords = Object.values(records).reduce((sum, rec) => sum + (rec?.made[10] ?? 0), 0);
+  life.giants = Math.max(life.giants, giantsInRecords);
   return {
     coins: r && typeof r.coins === 'number' && r.coins >= 0 ? Math.floor(r.coins) : 0,
     unlocked: [...unlocked],
@@ -191,7 +196,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const daily = dailyMissions(p.day);
     const claimable =
       daily.filter((m) => !p.dailyClaimed.includes(m.id) && missionProgress(m, p.today).done).length +
-      ACHIEVEMENTS.filter((m) => !p.achievements.includes(m.id) && missionProgress(m, p.life).done).length +
+      achievementLadder(p.achievements).filter((a) => !a.claimed && missionProgress(a.mission, p.life).done).length +
       (p.lastDaily !== today() ? 1 : 0);
 
     return {
@@ -257,7 +262,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           mutate((q) => ({ ...q, coins: q.coins + d.reward, dailyClaimed: [...q.dailyClaimed, id] }));
           return d.reward;
         }
-        const a = ACHIEVEMENTS.find((m) => m.id === id);
+        const a = achievementLadder(p.achievements).find((x) => !x.claimed && x.mission.id === id)?.mission;
         if (a && !p.achievements.includes(id) && missionProgress(a, p.life).done) {
           mutate((q) => ({ ...q, coins: q.coins + a.reward, achievements: [...q.achievements, id] }));
           return a.reward;

@@ -3,6 +3,8 @@
 
 import type { Theme } from './themes';
 
+const TOP_TIER = 10;
+
 /** Counters a mission can look at. Kept for the whole life of the app and for the current day. */
 export type Stats = {
   games: number;
@@ -11,9 +13,13 @@ export type Stats = {
   /** Highest tier index created (0 = smallest). */
   bestTier: number;
   bestCombo: number;
+  /** How many of the biggest piece were made. */
+  giants: number;
+  /** Sum of the scores of all finished games. */
+  totalScore: number;
 };
 
-export const EMPTY_STATS: Stats = { games: 0, merges: 0, bestScore: 0, bestTier: -1, bestCombo: 0 };
+export const EMPTY_STATS: Stats = { games: 0, merges: 0, bestScore: 0, bestTier: -1, bestCombo: 0, giants: 0, totalScore: 0 };
 
 export type Mission = {
   id: string;
@@ -23,6 +29,8 @@ export type Mission = {
   metric: keyof Stats;
   /** Value to reach. For bestTier it's a tier index, shown as done/not done. */
   target: number;
+  /** Achievements only: steps of the same chain are shown one at a time, easiest first. */
+  chain?: string;
 };
 
 const tierTitle = (tier: number) => (theme: Theme) => `Make a ${theme.tiers[tier].name}`;
@@ -41,18 +49,83 @@ const DAILY_POOL: Mission[] = [
   { id: 'd-combo10', title: () => 'Make a ×10 combo', reward: 70, metric: 'bestCombo', target: 10 },
 ];
 
-/** One-time goals over the whole life of the app. */
+const fmt = (n: number) => n.toLocaleString('en-US');
+const plural = (name: string) => (/(s|x|sh|ch)$/i.test(name) ? `${name}es` : `${name}s`);
+
+/** Steps of one achievement chain (same counter, growing targets). */
+function chain(
+  name: string,
+  metric: keyof Stats,
+  title: (target: number) => (theme: Theme) => string,
+  steps: [target: number, reward: number, id?: string][],
+): Mission[] {
+  return steps.map(([target, reward, id]) => ({
+    id: id ?? `a-${name}-${target}`,
+    title: title(target),
+    reward,
+    metric,
+    target,
+    chain: name,
+  }));
+}
+
+/**
+ * Long-term goals over the whole life of the app, in chains that get extreme
+ * (1,000 biggest pieces, 10 million points...). Older ids are kept so claims stay valid.
+ */
 export const ACHIEVEMENTS: Mission[] = [
-  { id: 'a-games10', title: () => 'Play 10 games', reward: 50, metric: 'games', target: 10 },
-  { id: 'a-games50', title: () => 'Play 50 games', reward: 150, metric: 'games', target: 50 },
-  { id: 'a-merges500', title: () => 'Make 500 merges', reward: 100, metric: 'merges', target: 500 },
-  { id: 'a-merges2000', title: () => 'Make 2,000 merges', reward: 250, metric: 'merges', target: 2000 },
-  { id: 'a-score3000', title: () => 'Score 3,000 in one game', reward: 150, metric: 'bestScore', target: 3000 },
-  { id: 'a-score5000', title: () => 'Score 5,000 in one game', reward: 300, metric: 'bestScore', target: 5000 },
-  { id: 'a-tier9', title: tierTitle(9), reward: 150, metric: 'bestTier', target: 9 },
-  { id: 'a-tier10', title: (t) => `Make the biggest piece: ${t.tiers[10].name}`, reward: 300, metric: 'bestTier', target: 10 },
-  { id: 'a-combo15', title: () => 'Make a ×15 combo', reward: 150, metric: 'bestCombo', target: 15 },
+  ...chain('giants', 'giants', (n) => (t) => `Make ${fmt(n)} ${n > 1 ? plural(t.tiers[10].name) : t.tiers[10].name}`, [
+    [1, 300, 'a-tier10'],
+    [10, 800],
+    [100, 3000],
+    [1000, 15000],
+  ]),
+  ...chain('tier9', 'bestTier', () => tierTitle(9), [[9, 150, 'a-tier9']]),
+  ...chain('games', 'games', (n) => () => `Play ${fmt(n)} games`, [
+    [10, 50, 'a-games10'],
+    [50, 150, 'a-games50'],
+    [200, 400],
+    [1000, 1500],
+    [5000, 6000],
+  ]),
+  ...chain('merges', 'merges', (n) => () => `Make ${fmt(n)} merges`, [
+    [500, 100, 'a-merges500'],
+    [2000, 250, 'a-merges2000'],
+    [10000, 600],
+    [50000, 2000],
+    [250000, 8000],
+  ]),
+  ...chain('score', 'bestScore', (n) => () => `Score ${fmt(n)} in one game`, [
+    [3000, 150, 'a-score3000'],
+    [5000, 300, 'a-score5000'],
+    [7500, 800],
+    [10000, 2000],
+  ]),
+  ...chain('total', 'totalScore', (n) => () => `Score ${fmt(n)} points in total`, [
+    [100000, 300],
+    [1000000, 1500],
+    [10000000, 10000],
+  ]),
+  ...chain('combo', 'bestCombo', (n) => () => `Make a ×${n} combo`, [
+    [15, 150, 'a-combo15'],
+    [20, 500],
+    [30, 2000],
+  ]),
 ];
+
+/**
+ * The achievements to show: for each chain, its first step not claimed yet
+ * (or its last step once all are claimed), with the step number.
+ */
+export function achievementLadder(claimed: string[]): { mission: Mission; step: number; steps: number; claimed: boolean }[] {
+  const chains = new Map<string, Mission[]>();
+  for (const m of ACHIEVEMENTS) chains.set(m.chain ?? m.id, [...(chains.get(m.chain ?? m.id) ?? []), m]);
+  return [...chains.values()].map((steps) => {
+    const i = steps.findIndex((m) => !claimed.includes(m.id));
+    const at = i < 0 ? steps.length - 1 : i;
+    return { mission: steps[at], step: at + 1, steps: steps.length, claimed: i < 0 };
+  });
+}
 
 /** Same three missions all day long, different ones the next day. */
 export function dailyMissions(day: string): Mission[] {
@@ -91,6 +164,7 @@ export function addMerge(s: Stats, tier: number, combo: number): Stats {
   return {
     ...s,
     merges: s.merges + 1,
+    giants: s.giants + (tier === TOP_TIER ? 1 : 0),
     bestTier: Math.max(s.bestTier, tier),
     bestCombo: Math.max(s.bestCombo, combo),
   };
@@ -99,5 +173,5 @@ export function addPiece(s: Stats, tier: number): Stats {
   return tier > s.bestTier ? { ...s, bestTier: tier } : s;
 }
 export function addGame(s: Stats, score: number): Stats {
-  return { ...s, games: s.games + 1, bestScore: Math.max(s.bestScore, score) };
+  return { ...s, games: s.games + 1, bestScore: Math.max(s.bestScore, score), totalScore: s.totalScore + score };
 }

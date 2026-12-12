@@ -152,6 +152,7 @@ export function Chunky({
   return (
     <Pressable
       disabled={disabled}
+      hitSlop={small ? 10 : 4}
       onPress={() => {
         feedback.tap();
         onPress();

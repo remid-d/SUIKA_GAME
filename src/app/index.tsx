@@ -98,7 +98,21 @@ export default function GameScreen() {
     [engine, comboOpacity, comboPop],
   );
 
-  const openMenu = () => router.push('/menu');
+  // The menu screen is built in the background shortly after launch, so the first
+  // "Menu" tap opens it at once instead of stalling while it renders for the first time.
+  useEffect(() => {
+    const t = setTimeout(() => router.prefetch('/menu'), 1500);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Ignore a second tap while the menu is already sliding in (it would open twice).
+  const menuOpenedAt = useRef(0);
+  const openMenu = () => {
+    const now = Date.now();
+    if (now - menuOpenedAt.current < 1000) return;
+    menuOpenedAt.current = now;
+    router.push('/menu');
+  };
 
   // Pause automatically when the app goes to the background.
   useEffect(() => {
