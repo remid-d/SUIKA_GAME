@@ -33,6 +33,9 @@ export default function GameScreen() {
   const [comboOpacity] = useState(() => new Animated.Value(0));
   const [comboPop] = useState(() => new Animated.Value(1));
 
+  /** State as last seen by the event handler (to pick the pause / resume sound). */
+  const shownState = useRef<GameState>('playing');
+
   // Latest store functions without re-subscribing to the engine.
   const store = useRef(s);
   useEffect(() => {
@@ -57,6 +60,7 @@ export default function GameScreen() {
             store.current.recordMerge(e.tier, e.combo);
             feedback.merge(e.tier);
             if (e.combo >= 2) {
+              feedback.combo(e.combo);
               setComboText(`Combo ×${e.combo}  +${e.points}`);
               comboOpacity.stopAnimation();
               comboOpacity.setValue(1);
@@ -75,20 +79,28 @@ export default function GameScreen() {
               }).start();
             }
             break;
+          case 'danger':
+            if (engine.state === 'playing') feedback.warning(e.level);
+            break;
           case 'state':
+            if (shownState.current === 'playing' && engine.state === 'paused') feedback.pause();
+            if (shownState.current === 'paused' && engine.state === 'playing') feedback.resume();
+            shownState.current = engine.state;
             setState(engine.state);
             if (engine.state === 'over') {
               const result = store.current.finishGame(engine.score, engine.highestTier);
               setNewBest(result.newBest);
               setReward(result.reward);
               feedback.gameOver();
-              if (result.reward.total > 0) setTimeout(() => feedback.coins(), 900);
+              if (result.newBest) setTimeout(() => feedback.record(), 1000);
+              if (result.reward.total > 0) setTimeout(() => feedback.coins(), result.newBest ? 2000 : 900);
             }
             break;
           case 'reset':
             setNextTier(engine.nextTier);
             setScore(0);
             setState('playing');
+            shownState.current = 'playing';
             setNewBest(false);
             setReward(null);
             comboOpacity.setValue(0);
@@ -111,6 +123,7 @@ export default function GameScreen() {
     const now = Date.now();
     if (now - menuOpenedAt.current < 1000) return;
     menuOpenedAt.current = now;
+    feedback.swoosh();
     router.push('/menu');
   };
 

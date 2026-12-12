@@ -29,6 +29,7 @@ export function ShopTab() {
     }
     const price = THEME_PRICES[t.id];
     if (s.coins < price) {
+      feedback.nope();
       Alert.alert(`${t.label} is locked`, `You need ${price - s.coins} more coins. Play games and do missions to earn them!`);
       return;
     }
@@ -37,7 +38,8 @@ export function ShopTab() {
       {
         text: 'Unlock',
         onPress: () => {
-          if (s.buyTheme(t.id)) feedback.coins();
+          if (s.buyTheme(t.id)) feedback.unlock();
+          else feedback.nope();
         },
       },
     ]);

@@ -34,8 +34,12 @@ export type GameEvent =
   | { type: 'next' } // nextTier changed
   | { type: 'merge'; tier: number; combo: number; points: number }
   | { type: 'drop'; tier: number }
+  | { type: 'danger'; level: number } // a piece stays over the line; sent every DANGER_BEEP_MS, level 0..1
   | { type: 'state' } // playing / paused / over changed
   | { type: 'reset' };
+
+/** Interval between the warning beeps while a piece is over the danger line. */
+const DANGER_BEEP_MS = 400;
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 const MAX_TIER = TIER_COUNT - 1;
@@ -209,7 +213,11 @@ export class GameEngine {
         break;
       }
     }
+    const before = this.overTime;
     this.overTime = above ? this.overTime + ms : 0;
+    const beep = before === 0 || Math.floor(this.overTime / DANGER_BEEP_MS) > Math.floor(before / DANGER_BEEP_MS);
+    if (above && beep && this.overTime < GAME_OVER.limitMs)
+      this.emit({ type: 'danger', level: Math.min(1, this.overTime / GAME_OVER.limitMs) });
     if (this.overTime >= GAME_OVER.limitMs) {
       this.state = 'over';
       this.emit({ type: 'state' });
