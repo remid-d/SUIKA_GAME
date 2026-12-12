@@ -12,6 +12,7 @@ import { EFFECTS, WORLD } from './config';
 import { drawDecor } from './decor';
 import { emojiFor } from './emoji';
 import type { Burst, HeldPiece, Piece } from './engine';
+import { PIECE_IMAGE_PAD, pieceImage } from './pieceImages';
 import type { Scene, Theme } from './themes';
 
 /** How the world maps onto the canvas: world point (x, y) → (offsetX + x*scale, offsetY + y*scale). */
@@ -99,6 +100,25 @@ const UNIT_RRECT = Skia.RRectXY(Skia.XYWHRect(-1, -1, 2, 2), 1, 1);
  * then outline and a fixed shine (the light doesn't rotate).
  */
 function drawPiece(c: SkCanvas, tier: number, x: number, y: number, r: number, angle: number, theme: Theme) {
+  const picture = pieceImage(theme.id, tier);
+  if (picture) {
+    // A picture has its own outline and shading: draw it as is, rolling with the piece.
+    const h = r * PIECE_IMAGE_PAD;
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle * RAD_TO_DEG, 0, 0);
+    c.drawImageRectOptions(
+      picture,
+      Skia.XYWHRect(0, 0, picture.width(), picture.height()),
+      Skia.XYWHRect(-h, -h, 2 * h, 2 * h),
+      FilterMode.Linear,
+      MipmapMode.Linear,
+      null,
+    );
+    c.restore();
+    return;
+  }
+
   const base = theme.tiers[tier].color;
   const emoji = emojiFor(theme.id, tier);
 
@@ -188,11 +208,14 @@ export function drawFrame(state: FrameState, theme: Theme, scene: Scene, layout:
   return rec.finishRecordingAsPicture();
 }
 
+/** Pictures stick out past the piece circle (leaves, stems): shrink them to fit a preview box. */
+const fitScale = (theme: Theme, tier: number) => (pieceImage(theme.id, tier) ? 1 / PIECE_IMAGE_PAD : 1);
+
 /** A single piece centered in a size×size square (for the "Next" preview and menus). */
 export function pieceIconPicture(tier: number, theme: Theme, size: number): SkPicture {
   const rec = Skia.PictureRecorder();
   const c = rec.beginRecording(Skia.XYWHRect(0, 0, size, size));
-  drawPiece(c, tier, size / 2, size / 2, size / 2 - 2, 0, theme);
+  drawPiece(c, tier, size / 2, size / 2, (size / 2 - 2) * fitScale(theme, tier), 0, theme);
   return rec.finishRecordingAsPicture();
 }
 
@@ -202,7 +225,7 @@ export function tierStripPicture(tiers: number[], theme: Theme, height: number):
   const rec = Skia.PictureRecorder();
   const c = rec.beginRecording(Skia.XYWHRect(0, 0, width, height));
   tiers.forEach((tier, i) => {
-    const r = (height / 2 - 2) * (0.55 + (0.45 * i) / Math.max(1, tiers.length - 1));
+    const r = (height / 2 - 2) * (0.55 + (0.45 * i) / Math.max(1, tiers.length - 1)) * fitScale(theme, tier);
     drawPiece(c, tier, i * height + height / 2, height / 2, r, 0, theme);
   });
   return rec.finishRecordingAsPicture();
