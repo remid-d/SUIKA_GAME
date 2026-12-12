@@ -2,16 +2,16 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CoinIcon } from '../components/Coin';
+import { CoinIcon, CoinPill } from '../components/Coin';
 import { GameCanvas } from '../components/GameCanvas';
-import { Overlay } from '../components/Overlay';
+import { Overlay, PANEL_DIM } from '../components/Overlay';
 import { PieceIcon } from '../components/PieceIcon';
 import type { Reward } from '../game/economy';
 import { GameEngine, type GameEvent, type GameState } from '../game/engine';
 import { feedback, preloadSounds } from '../game/feedback';
 import { sceneFor, THEMES } from '../game/themes';
 import { useSettings } from '../settings/SettingsContext';
-import { ButtonLabel, Chunky, Shout, Sticker, T } from '../ui/kit';
+import { ButtonLabel, Chunky, Sticker, T, Tag } from '../ui/kit';
 import { CANDY, INK } from '../ui/palette';
 
 /** Home screen = the game: HUD (pause, best, next piece, score, coins), the jar, and pause / game over panels.
@@ -152,18 +152,17 @@ export default function GameScreen() {
 
       <View style={styles.scoreRow}>
         <View style={styles.coins}>
-          <CoinIcon size={18} />
-          <Shout size={16} color={ui.heading}>
-            {s.coins}
-          </Shout>
+          <CoinPill amount={s.coins} small />
         </View>
-        <Shout size={40} color={ui.heading}>
-          {score}
-        </Shout>
+        <Sticker color="#FFFFFF" tilt={-2} style={styles.scoreBox}>
+          <T font="display" size={32} style={{ marginTop: 5 }}>
+            {score}
+          </T>
+        </Sticker>
         <Animated.View style={[styles.comboWrap, { opacity: comboOpacity }]}>
-          <Shout size={18} color={CANDY.yellow}>
+          <Tag color={CANDY.pink} size={15} tilt={3}>
             {comboText}
-          </Shout>
+          </Tag>
         </Animated.View>
       </View>
 
@@ -190,9 +189,9 @@ export default function GameScreen() {
             { label: 'Menu', onPress: openMenu, color: CANDY.blue, badge: s.claimable },
           ]}
         >
-          <Shout size={54} color={CANDY.yellow} style={styles.center}>
+          <T font="display" size={54} style={[styles.center, { marginTop: 6 }]}>
             {score}
-          </Shout>
+          </T>
           {newBest ? (
             <Sticker color={CANDY.pink} tilt={-3} style={styles.recordTag}>
               <T font="display" size={18}>
@@ -200,15 +199,15 @@ export default function GameScreen() {
               </T>
             </Sticker>
           ) : (
-            <T font="semi" size={16} color={ui.textDim} style={styles.center}>
+            <T font="semi" size={16} color={PANEL_DIM} style={styles.center}>
               Best: {best}
             </T>
           )}
           <View style={styles.biggest}>
             <PieceIcon tier={engine.highestTier} theme={theme} size={44} />
-            <T font="semi" size={16} color={ui.textDim}>
+            <T font="semi" size={16} color={PANEL_DIM}>
               Biggest:{' '}
-              <T font="bold" size={16} color={ui.text}>
+              <T font="bold" size={16}>
                 {theme.tiers[engine.highestTier].name}
               </T>
             </T>
@@ -266,9 +265,10 @@ const styles = StyleSheet.create({
   best: { paddingVertical: 3, paddingHorizontal: 12, alignItems: 'center', borderRadius: 14 },
   next: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingLeft: 10, paddingRight: 4, borderRadius: 16 },
   smallLabel: { marginTop: 2 },
-  scoreRow: { alignItems: 'center', height: 74 },
-  coins: { position: 'absolute', left: 16, top: 12, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  comboWrap: { transform: [{ rotate: '-3deg' }] },
+  scoreRow: { alignItems: 'center', height: 84, paddingTop: 4 },
+  scoreBox: { paddingHorizontal: 18, paddingVertical: 0, borderRadius: 16, minWidth: 90, alignItems: 'center' },
+  coins: { position: 'absolute', left: 14, top: 12 },
+  comboWrap: { position: 'absolute', bottom: -4, alignItems: 'center' },
   center: { textAlign: 'center' },
   recordTag: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 14, borderRadius: 14 },
   reward: { paddingVertical: 8, alignItems: 'center', gap: 2, marginBottom: 4, borderRadius: 16 },

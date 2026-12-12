@@ -9,7 +9,7 @@ import { SettingsTab } from '../components/menu/SettingsTab';
 import { ShopTab } from '../components/menu/ShopTab';
 import { feedback } from '../game/feedback';
 import { useSettings } from '../settings/SettingsContext';
-import { ButtonLabel, Chunky, RainbowTitle, T } from '../ui/kit';
+import { ButtonLabel, Chunky, T, Tag } from '../ui/kit';
 import { CANDY, INK } from '../ui/palette';
 
 const TABS = [
@@ -33,8 +33,10 @@ export default function MenuScreen() {
         <Chunky small color={CANDY.red} onPress={() => router.back()}>
           <ButtonLabel size={16}>X</ButtonLabel>
         </Chunky>
-        <View style={{ flex: 1 }}>
-          <RainbowTitle text="MERGE DROP" size={26} />
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <Tag color={CANDY.yellow} size={22} tilt={-3}>
+            MERGE DROP
+          </Tag>
         </View>
         <CoinPill amount={s.coins} />
       </View>
@@ -52,13 +54,13 @@ export default function MenuScreen() {
               style={[
                 styles.tab,
                 {
-                  backgroundColor: active ? t.color : ui.surface,
+                  backgroundColor: active ? t.color : '#FFFFFF',
                   transform: [{ translateY: active ? -3 : 0 }, { rotate: active ? '-2deg' : '0deg' }],
                 },
               ]}
             >
               <T size={18}>{t.icon}</T>
-              <T font="display" size={12} color={active ? INK : ui.textDim} style={styles.tabText}>
+              <T font="display" size={12} color={INK} style={[styles.tabText, !active && { opacity: 0.6 }]}>
                 {t.label}
               </T>
               {t.id === 'missions' && s.claimable > 0 && (

@@ -3,7 +3,7 @@ import { THEME_PRICES } from '../../game/economy';
 import { feedback } from '../../game/feedback';
 import { sceneFor, THEME_LIST, type Theme } from '../../game/themes';
 import { useSettings } from '../../settings/SettingsContext';
-import { Shout, Sticker, T } from '../../ui/kit';
+import { Sticker, T, Tag } from '../../ui/kit';
 import { CANDY, INK } from '../../ui/palette';
 import { CoinIcon } from '../Coin';
 import { PieceIcon } from '../PieceIcon';
@@ -46,12 +46,12 @@ export function ShopTab() {
   return (
     <View>
       <View style={styles.titleRow}>
-        <Shout size={22} color={ui.heading}>
+        <Tag color={CANDY.pink} size={18} tilt={-2}>
           Themes
-        </Shout>
-        <Shout size={22} color={CANDY.yellow}>
+        </Tag>
+        <Tag color="#FFFFFF" size={18} tilt={2}>
           {owned}/{THEME_LIST.length}
-        </Shout>
+        </Tag>
       </View>
       <View style={styles.grid}>
         {THEME_LIST.map((t, i) => {
@@ -76,9 +76,9 @@ export function ShopTab() {
                       <PieceIcon key={tier} tier={tier} theme={t} size={size} />
                     ))}
                   </View>
-                  <Shout size={20} color={ui.heading} style={styles.cardTitle}>
+                  <Tag color="#FFFFFF" size={17} style={styles.cardTitle}>
                     {t.label}
-                  </Shout>
+                  </Tag>
                   {active ? (
                     <View style={[styles.tag, { backgroundColor: CANDY.yellow }]}>
                       <T font="display" size={13} style={styles.tagText}>
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   cardWrap: { width: '48%' },
   card: { paddingVertical: 12, paddingHorizontal: 10, alignItems: 'center' },
   pieces: { flexDirection: 'row', alignItems: 'flex-end', height: 54, gap: 2 },
-  cardTitle: { marginTop: 8 },
+  cardTitle: { marginTop: 8, alignSelf: 'center' },
   tag: {
     marginTop: 6,
     height: 28,

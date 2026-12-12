@@ -26,11 +26,11 @@ export function CoinIcon({ size = 18 }: { size?: number }) {
 }
 
 /** Coin balance sticker, e.g. in the menu header. */
-export function CoinPill({ amount }: { amount: number }) {
+export function CoinPill({ amount, small = false }: { amount: number; small?: boolean }) {
   return (
-    <View style={styles.pill}>
-      <CoinIcon size={22} />
-      <T font="display" size={18} style={styles.amount}>
+    <View style={[styles.pill, small && styles.small]}>
+      <CoinIcon size={small ? 18 : 22} />
+      <T font="display" size={small ? 15 : 18} style={styles.amount}>
         {amount}
       </T>
     </View>
@@ -51,5 +51,6 @@ const styles = StyleSheet.create({
     borderColor: INK,
     backgroundColor: CANDY.yellow,
   },
+  small: { paddingVertical: 2, borderBottomWidth: 4, paddingRight: 10 },
   amount: { marginTop: 3 },
 });

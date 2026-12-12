@@ -4,7 +4,7 @@ import { feedback } from '../../game/feedback';
 import { ACHIEVEMENTS, dailyMissions, missionProgress, type Mission, type Stats } from '../../game/missions';
 import { THEMES } from '../../game/themes';
 import { useSettings } from '../../settings/SettingsContext';
-import { ButtonLabel, Chunky, Shout, Sticker, T } from '../../ui/kit';
+import { ButtonLabel, Chunky, Sticker, T, Tag } from '../../ui/kit';
 import { CANDY, CANDY_LIST, INK } from '../../ui/palette';
 import { CoinIcon } from '../Coin';
 
@@ -46,9 +46,9 @@ export function MissionsTab() {
       </Sticker>
 
       <View style={styles.titleRow}>
-        <Shout size={22} color={ui.heading}>
+        <Tag color={CANDY.green} size={18} tilt={-2}>
           Today
-        </Shout>
+        </Tag>
         <T font="semi" size={12} color={ui.textDim}>
           new missions at midnight
         </T>
@@ -66,9 +66,9 @@ export function MissionsTab() {
       ))}
 
       <View style={styles.titleRow}>
-        <Shout size={22} color={ui.heading}>
+        <Tag color={CANDY.purple} size={18} tilt={-2}>
           Achievements
-        </Shout>
+        </Tag>
       </View>
       {achievements.map((m, i) => (
         <MissionRow
@@ -100,14 +100,13 @@ function MissionRow({
   claimed: boolean;
   onClaim: () => void;
 }) {
-  const { ui } = useSettings();
   const p = missionProgress(mission, stats);
   const showCount = mission.metric !== 'bestTier';
-  const color = claimed ? ui.surfaceAlt : CANDY_LIST[(index + 1) % CANDY_LIST.length];
+  const color = claimed ? '#FFFFFF' : CANDY_LIST[(index + 1) % CANDY_LIST.length];
   return (
     <Sticker color={color} tilt={index % 2 ? 0.8 : -0.8} style={[styles.row, claimed && { opacity: 0.6 }]}>
       <View style={{ flex: 1 }}>
-        <T font="bold" size={15} color={claimed ? ui.textDim : INK}>
+        <T font="bold" size={15}>
           {title}
         </T>
         <View style={styles.progressRow}>
@@ -115,14 +114,14 @@ function MissionRow({
             <View style={[styles.barFill, { width: `${p.ratio * 100}%` }]} />
           </View>
           {showCount && (
-            <T font="display" size={12} color={claimed ? ui.textDim : INK} style={{ marginTop: 2 }}>
+            <T font="display" size={12} style={{ marginTop: 2 }}>
               {p.value.toLocaleString('en-US')}/{mission.target.toLocaleString('en-US')}
             </T>
           )}
         </View>
       </View>
       {claimed ? (
-        <T font="display" size={15} color={ui.textDim}>
+        <T font="display" size={15}>
           ✓ Done
         </T>
       ) : p.done ? (

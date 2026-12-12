@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ButtonLabel, Chunky, RainbowTitle, Sticker, T } from '../ui/kit';
-import { INK, type Palette } from '../ui/palette';
+import { CANDY, INK, type Palette } from '../ui/palette';
+
+/** Pause / game over card color: light in both modes so all text is black. */
+export const PANEL = '#FFF7E8';
+export const PANEL_DIM = '#7A6690';
 
 export type OverlayButton = { label: string; onPress: () => void; color: string; badge?: number };
 
@@ -19,9 +23,10 @@ export function Overlay({
 }) {
   return (
     <View style={styles.backdrop}>
-      <Sticker color={ui.surface} style={styles.card} tilt={-1.5}>
+      <Sticker color={PANEL} style={styles.card} tilt={-1.5}>
         <View style={styles.title}>
-          <RainbowTitle text={title} size={40} />
+          <View style={[styles.titleBand, { backgroundColor: CANDY.yellow }]} />
+          <RainbowTitle text={title} size={40} color={INK} />
         </View>
         {children}
         {buttons.map((b) => (
@@ -50,7 +55,16 @@ const styles = StyleSheet.create({
     padding: 26,
   },
   card: { width: '100%', maxWidth: 360, padding: 20, gap: 12 },
-  title: { marginBottom: 4 },
+  title: { marginBottom: 4, justifyContent: 'center' },
+  titleBand: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    height: 18,
+    bottom: 6,
+    borderRadius: 9,
+    transform: [{ rotate: '-2deg' }],
+  },
   badge: {
     minWidth: 24,
     height: 24,

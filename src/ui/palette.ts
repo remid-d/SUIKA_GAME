@@ -12,8 +12,6 @@ export type Palette = {
   textDim: string;
   accent: string;
   onAccent: string;
-  /** Big cartoon headings and scores drawn on the background. */
-  heading: string;
 };
 
 /** Bright colors for buttons, cards and title letters. Text on them is always INK. */
@@ -41,7 +39,6 @@ export const PALETTES: { dark: Palette; light: Palette } = {
     textDim: '#CDBDF2',
     accent: CANDY.yellow,
     onAccent: INK,
-    heading: '#FFFFFF',
   },
   light: {
     background: '#FFF1D6',
@@ -52,6 +49,5 @@ export const PALETTES: { dark: Palette; light: Palette } = {
     textDim: '#7A6690',
     accent: CANDY.pink,
     onAccent: INK,
-    heading: '#9B5CFF',
   },
 };

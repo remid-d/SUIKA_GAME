@@ -84,11 +84,6 @@ fill.setAntiAlias(true);
 const stroke = Skia.Paint();
 stroke.setAntiAlias(true);
 stroke.setStyle(PaintStyle.Stroke);
-const dashed = Skia.Paint();
-dashed.setAntiAlias(true);
-dashed.setStyle(PaintStyle.Stroke);
-dashed.setStrokeWidth(2);
-dashed.setPathEffect(Skia.PathEffect.MakeDash([10, 8], 0));
 
 const RAD_TO_DEG = 180 / Math.PI;
 /** Half-size of a non-ball emoji inside the unit circle. */
@@ -157,6 +152,105 @@ function drawPiece(c: SkCanvas, tier: number, x: number, y: number, r: number, a
   c.drawCircle(x - r * 0.5, y - r * 0.5, r * 0.15, fill);
 }
 
+// ---------- Jar (cartoon toy box) ----------
+
+const INK = '#1E1233';
+const inkStroke = Skia.Paint();
+inkStroke.setAntiAlias(true);
+inkStroke.setStyle(PaintStyle.Stroke);
+inkStroke.setColor(color(INK));
+
+/** Rounded rectangle with its own radius for the top and bottom corners. */
+function box(x: number, y: number, w: number, h: number, rTop: number, rBottom: number) {
+  return {
+    rect: Skia.XYWHRect(x, y, w, h),
+    topLeft: { x: rTop, y: rTop },
+    topRight: { x: rTop, y: rTop },
+    bottomRight: { x: rBottom, y: rBottom },
+    bottomLeft: { x: rBottom, y: rBottom },
+  };
+}
+
+/**
+ * Default jar for every theme, in the app's cartoon style: a chunky box in the theme's wall
+ * color with thick ink outlines, rounded rims on top of the walls and a glassy shine inside.
+ * The playfield (WORLD.container) is exactly the inner area; pieces are drawn over it.
+ */
+function drawJar(c: SkCanvas, scene: Scene) {
+  const { left, right, top, floor } = WORLD.container;
+  const wall = 12; // visible wall thickness
+  const w = right - left;
+  const h = floor - top;
+
+  // Outer shell
+  fill.setColor(color(scene.wall));
+  fill.setAlphaf(1);
+  const outer = box(left - wall, top, w + 2 * wall, h + wall + 4, 6, 26);
+  c.drawRRect(outer, fill);
+  inkStroke.setStrokeWidth(5);
+  c.drawRRect(outer, inkStroke);
+  // Lighter front face strip under the floor (toy-like depth)
+  fill.setColor(color(lighten(scene.wall, 0.25)));
+  c.drawRRect(box(left + 10, floor + 4, w - 20, 6, 3, 3), fill);
+
+  // Inside
+  fill.setColor(color(scene.container));
+  const inner = box(left, top, w, h, 0, 16);
+  c.drawRRect(inner, fill);
+  // soft shadow at the bottom and a glassy shine on the left
+  fill.setColor(color('#000000'));
+  fill.setAlphaf(0.12);
+  c.drawRRect(box(left, floor - 22, w, 22, 0, 16), fill);
+  fill.setColor(color('#FFFFFF'));
+  fill.setAlphaf(0.1);
+  c.drawRRect(box(left + 10, top + 24, 10, h - 70, 5, 5), fill);
+  fill.setAlphaf(0.07);
+  c.drawRRect(box(left + 26, top + 24, 4, h - 120, 2, 2), fill);
+  fill.setAlphaf(1);
+  inkStroke.setStrokeWidth(3);
+  c.drawRRect(inner, inkStroke);
+
+  // Rounded rims on top of both walls
+  for (const x of [left - wall - 4, right - 4]) {
+    const rim = box(x, top - 8, wall + 8, 16, 8, 8);
+    fill.setColor(color(lighten(scene.wall, 0.3)));
+    c.drawRRect(rim, fill);
+    inkStroke.setStrokeWidth(4);
+    c.drawRRect(rim, inkStroke);
+  }
+}
+
+/** Danger line as a row of round dots: calm white when safe, red and pulsing when game over is near. */
+function drawDangerDots(c: SkCanvas, state: FrameState) {
+  const { left, right } = WORLD.container;
+  const y = WORLD.dangerY;
+  let radius = 3;
+  let dotColor = '#FFFFFF';
+  let alpha = 0.55;
+  if (state.danger > 0) {
+    const speed = 0.008 + 0.02 * state.danger; // radians per ms
+    const blink = 0.5 + 0.5 * Math.abs(Math.sin(state.time * speed));
+    fill.setColor(color('#FF3B5C'));
+    fill.setAlphaf(0.14 * blink * (0.5 + state.danger));
+    c.drawRect(Skia.XYWHRect(left, y - 30, right - left, 60), fill); // red glow band
+    radius = 3.4 + 1.6 * blink * state.danger;
+    dotColor = '#FF3B5C';
+    alpha = 1;
+  }
+  const gap = 18;
+  const n = Math.floor((right - left - 12) / gap);
+  const start = left + (right - left - n * gap) / 2;
+  for (let i = 0; i <= n; i++) {
+    const x = start + i * gap;
+    fill.setColor(color(INK));
+    fill.setAlphaf(alpha);
+    c.drawCircle(x, y, radius + 1.6, fill);
+    fill.setColor(color(dotColor));
+    c.drawCircle(x, y, radius, fill);
+  }
+  fill.setAlphaf(1);
+}
+
 export function drawFrame(state: FrameState, theme: Theme, scene: Scene, layout: Layout): SkPicture {
   const rec = Skia.PictureRecorder();
   const c = rec.beginRecording(Skia.XYWHRect(0, 0, layout.width, layout.height));
@@ -166,31 +260,8 @@ export function drawFrame(state: FrameState, theme: Theme, scene: Scene, layout:
   c.translate(layout.offsetX, layout.offsetY);
   c.scale(layout.scale, layout.scale);
 
-  // Jar
-  const { left, right, top, floor } = WORLD.container;
-  fill.setColor(color(scene.container));
-  c.drawRect(Skia.XYWHRect(left, top, right - left, floor - top), fill);
-  fill.setColor(color(scene.wall));
-  const wt = 8;
-  c.drawRect(Skia.XYWHRect(left - wt, top, wt, floor - top + wt), fill);
-  c.drawRect(Skia.XYWHRect(right, top, wt, floor - top + wt), fill);
-  c.drawRect(Skia.XYWHRect(left - wt, floor, right - left + 2 * wt, wt), fill);
-
-  // Danger line: calm when safe, blinking faster and redder as game over approaches.
-  if (state.danger > 0) {
-    const speed = 0.008 + 0.02 * state.danger; // radians per ms
-    const blink = 0.5 + 0.5 * Math.abs(Math.sin(state.time * speed));
-    fill.setColor(color('#FF3030'));
-    fill.setAlphaf(0.12 * blink * (0.5 + state.danger));
-    c.drawRect(Skia.XYWHRect(left, WORLD.dangerY - 30, right - left, 60), fill); // red glow band
-    dashed.setColor(color('#FF3030'));
-    dashed.setAlphaf(blink);
-    dashed.setStrokeWidth(3);
-  } else {
-    dashed.setColor(color('rgba(255,80,80,0.55)'));
-    dashed.setStrokeWidth(2);
-  }
-  c.drawLine(left, WORLD.dangerY, right, WORLD.dangerY, dashed);
+  drawJar(c, scene);
+  drawDangerDots(c, state);
 
   // Aim guide: a soft vertical line from the held piece down to where it will land.
   const h = state.held;

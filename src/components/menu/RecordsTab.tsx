@@ -1,9 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import { THEMES } from '../../game/themes';
 import { useSettings } from '../../settings/SettingsContext';
-import { Shout, Sticker, T } from '../../ui/kit';
+import { Sticker, T, Tag } from '../../ui/kit';
 import { CANDY, CANDY_LIST, INK } from '../../ui/palette';
 import { PieceIcon } from '../PieceIcon';
+
+const DIM = '#9A8BB0';
 
 /** Collection of the pieces created with the current theme, plus scores. */
 export function RecordsTab() {
@@ -27,12 +29,12 @@ export function RecordsTab() {
       </View>
 
       <View style={styles.titleRow}>
-        <Shout size={22} color={ui.heading}>
+        <Tag color={CANDY.blue} size={18} tilt={-2}>
           {theme.label} collection
-        </Shout>
-        <Shout size={22} color={CANDY.yellow}>
+        </Tag>
+        <Tag color="#FFFFFF" size={18} tilt={2}>
           {found}/{theme.tiers.length}
-        </Shout>
+        </Tag>
       </View>
       <View style={styles.bar}>
         <View style={[styles.barFill, { width: `${(found / theme.tiers.length) * 100}%` }]} />
@@ -45,7 +47,7 @@ export function RecordsTab() {
           return (
             <Sticker
               key={i}
-              color={known ? CANDY_LIST[i % CANDY_LIST.length] : ui.surface}
+              color={known ? CANDY_LIST[i % CANDY_LIST.length] : '#FFFFFF'}
               tilt={i % 2 ? 1.5 : -1.5}
               style={styles.cell}
             >
@@ -57,10 +59,10 @@ export function RecordsTab() {
               <View style={!known && styles.unknown}>
                 <PieceIcon tier={i} theme={theme} size={52} />
               </View>
-              <T font="bold" size={13} color={known ? INK : ui.textDim} numberOfLines={1} style={styles.name}>
+              <T font="bold" size={13} color={known ? INK : DIM} numberOfLines={1} style={styles.name}>
                 {known ? t.name : '???'}
               </T>
-              <T font="display" size={13} color={known ? INK : ui.textDim}>
+              <T font="display" size={13} color={known ? INK : DIM}>
                 {known ? `×${count}` : 'not yet'}
               </T>
             </Sticker>

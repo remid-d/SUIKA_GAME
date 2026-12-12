@@ -52,8 +52,18 @@ export function Shout({ children, size = 34, color = '#FFFFFF', style }: Omit<TP
   );
 }
 
-/** Each letter in another candy color, slightly wobbling: goofy titles. */
-export function RainbowTitle({ text, size = 34, offset = 0 }: { text: string; size?: number; offset?: number }) {
+/** Wobbly title: letters tilt left/right. Each letter in another candy color, or all in `color`. */
+export function RainbowTitle({
+  text,
+  size = 34,
+  offset = 0,
+  color: single,
+}: {
+  text: string;
+  size?: number;
+  offset?: number;
+  color?: string;
+}) {
   let n = offset;
   return (
     <View style={styles.rainbow}>
@@ -62,6 +72,12 @@ export function RainbowTitle({ text, size = 34, offset = 0 }: { text: string; si
         const color = CANDY_LIST[n % CANDY_LIST.length];
         const tilt = n % 2 ? 5 : -5;
         n++;
+        if (single)
+          return (
+            <T key={i} font="display" size={size} color={single} style={{ transform: [{ rotate: `${tilt}deg` }] }}>
+              {ch}
+            </T>
+          );
         return (
           <Shout key={i} size={size} color={color} style={{ transform: [{ rotate: `${tilt}deg` }] }}>
             {ch}
@@ -90,6 +106,29 @@ export function Sticker({
     >
       {children}
     </View>
+  );
+}
+
+/** A heading on a candy label: black text that reads on any background. */
+export function Tag({
+  children,
+  color,
+  size = 20,
+  tilt = 0,
+  style,
+}: {
+  children: ReactNode;
+  color: string;
+  size?: number;
+  tilt?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Sticker color={color} tilt={tilt} style={[styles.tag, { borderRadius: size * 0.7 }, style]}>
+      <T font="display" size={size} style={{ marginTop: size * 0.15 }}>
+        {children}
+      </T>
+    </Sticker>
   );
 }
 
@@ -152,6 +191,7 @@ export function ButtonLabel({ children, size = 20 }: { children: ReactNode; size
 
 const styles = StyleSheet.create({
   rainbow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' },
+  tag: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 2, borderBottomWidth: 5 },
   sticker: {
     borderWidth: 3,
     borderBottomWidth: 7,
