@@ -53,7 +53,7 @@ export function GameCanvas({ theme, scene, engine, onDrop }: Props) {
       const held = engine.held();
       const guideToY = held ? engine.surfaceBelow(held.x, pieces) : 0;
       picture.value = drawFrame(
-        { pieces, held, guideToY, bursts: engine.effects(), danger: engine.danger(), time: engine.now() },
+        { pieces, held, guideToY, bursts: engine.effects(), danger: engine.danger(), touching: engine.touchingLine(), time: engine.now() },
         look.current.theme,
         look.current.scene,
         layout,

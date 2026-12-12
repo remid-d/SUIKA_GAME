@@ -28,6 +28,8 @@ export type FrameState = {
   bursts: Burst[];
   /** 0 = safe … 1 = game over; makes the danger line blink. */
   danger: number;
+  /** A piece touches the danger line: the line turns red (no countdown yet). */
+  touching: boolean;
   /** Game time in ms, for animations. */
   time: number;
 };
@@ -243,13 +245,14 @@ dangerDash.setStrokeCap(StrokeCap.Round);
 const DASH = Skia.PathEffect.MakeDash([14, 14], 0);
 dangerDash.setPathEffect(DASH);
 
-/** Danger line: thick black dashes; red and blinking when game over is near. */
+/** Danger line: thick black dashes; red when a piece touches it, blinking when game over is near. */
 function drawDangerDots(c: SkCanvas, state: FrameState, scene: Scene) {
   const { left, right } = WORLD.container;
   const y = WORLD.dangerY;
   dangerDash.setColor(color(INK));
   dangerDash.setAlphaf(1);
   dangerDash.setStrokeWidth(5);
+  if (state.touching || state.danger > 0) dangerDash.setColor(color('#FF3B5C'));
   if (state.danger > 0) {
     const speed = 0.008 + 0.02 * state.danger; // radians per ms
     const blink = 0.5 + 0.5 * Math.abs(Math.sin(state.time * speed));
@@ -257,7 +260,7 @@ function drawDangerDots(c: SkCanvas, state: FrameState, scene: Scene) {
     dangerDash.setAlphaf(0.5 + 0.5 * blink);
     dangerDash.setStrokeWidth(5 + 2 * state.danger);
   }
-  if (state.danger <= 0 && isDark(scene.container)) {
+  if (!state.touching && state.danger <= 0 && isDark(scene.container)) {
     halo.setAlphaf(0.4);
     halo.setStrokeWidth(8);
     halo.setPathEffect(DASH);

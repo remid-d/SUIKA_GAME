@@ -185,7 +185,7 @@ export default function GameScreen() {
             <T font="display" size={13} style={styles.smallLabel}>
               NEXT
             </T>
-            <PieceIcon tier={nextTier} theme={theme} size={36} />
+            <PieceIcon tier={nextTier} theme={theme} size={50} />
           </Sticker>
         </Bump>
       </View>

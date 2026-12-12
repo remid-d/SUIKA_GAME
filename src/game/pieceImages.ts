@@ -1,4 +1,4 @@
-// Pictures used for pieces instead of the code-drawn style (every theme except Gems so far).
+// Pictures used for pieces instead of the code-drawn style (all themes; the code-drawn style is the fallback while they load).
 //
 // Each PNG is square and transparent, with the subject's body circle centered.
 // `pad` is the image half-size in piece radii: 1 means the picture is exactly the
@@ -92,6 +92,22 @@ const SETS: Partial<Record<ThemeId, PictureSet>> = {
       require('../../assets/pieces/space/09-saturn.png'),
       require('../../assets/pieces/space/10-jupiter.png'),
       require('../../assets/pieces/space/11-sun.png'),
+    ],
+  },
+  gems: {
+    pad: 1, // round cut stones
+    sources: [
+      require('../../assets/pieces/gems/01-quartz.png'),
+      require('../../assets/pieces/gems/02-amethyst.png'),
+      require('../../assets/pieces/gems/03-topaz.png'),
+      require('../../assets/pieces/gems/04-citrine.png'),
+      require('../../assets/pieces/gems/05-peridot.png'),
+      require('../../assets/pieces/gems/06-emerald.png'),
+      require('../../assets/pieces/gems/07-aquamarine.png'),
+      require('../../assets/pieces/gems/08-sapphire.png'),
+      require('../../assets/pieces/gems/09-ruby.png'),
+      require('../../assets/pieces/gems/10-opal.png'),
+      require('../../assets/pieces/gems/11-diamond.png'),
     ],
   },
 };

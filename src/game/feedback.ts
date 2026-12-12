@@ -48,9 +48,11 @@ function pool(name: SoundName) {
     if (!audioReady) {
       audioReady = true;
       // Short effects: mix with the player's music instead of stopping it.
-      setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
+      // playsInSilentMode must stay true: on Android, false mutes everything while the
+      // phone is on silent or vibrate (the sound switch in Settings is the way to mute).
+      setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
     }
-    p = { players: Array.from({ length: VOICES[name] ?? 1 }, () => createAudioPlayer(SOURCES[name])), next: 0 };
+    p = { players: Array.from({ length: VOICES[name] ?? 1 }, () => createAudioPlayer(SOURCES[name], { downloadFirst: true })), next: 0 };
     // Pitch follows the playback rate (used to give each piece size its own note).
     for (const pl of p.players) pl.shouldCorrectPitch = false;
     pools.set(name, p);

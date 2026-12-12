@@ -71,8 +71,10 @@ export class GameEngine {
   combo = 0;
   highestTier = 0;
   state: GameState = 'playing';
-  /** How long a piece has been above the danger line (0 = safe). */
+  /** How long a piece has been completely above the danger line (0 = safe). */
   private overTime = 0;
+  /** A settled piece overlaps the danger line (shown in red, no countdown yet). */
+  private onLine = false;
 
   constructor() {
     this.engine = Matter.Engine.create({ positionIterations: 8, velocityIterations: 6 });
@@ -178,6 +180,11 @@ export class GameEngine {
     return Math.min(1, this.overTime / GAME_OVER.limitMs);
   }
 
+  /** True while a settled piece touches the danger line. */
+  touchingLine(): boolean {
+    return this.onLine;
+  }
+
   /** Simulated time in ms (stops while paused). */
   now(): number {
     return this.time;
@@ -203,16 +210,20 @@ export class GameEngine {
   }
 
   private checkGameOver(ms: number) {
+    // Game over only counts pieces entirely above the line; touching it just turns it red.
     let above = false;
+    let touching = false;
     for (const b of Matter.Composite.allBodies(this.engine.world)) {
       const tier = this.tierOf.get(b.id);
       if (tier === undefined) continue;
       if (this.time - (this.bornAt.get(b.id) ?? 0) < GAME_OVER.graceMs) continue;
-      if (b.position.y - TIER_RADII[tier] < WORLD.dangerY) {
+      if (b.position.y - TIER_RADII[tier] < WORLD.dangerY) touching = true;
+      if (b.position.y + TIER_RADII[tier] < WORLD.dangerY) {
         above = true;
         break;
       }
     }
+    this.onLine = touching;
     const before = this.overTime;
     this.overTime = above ? this.overTime + ms : 0;
     const beep = before === 0 || Math.floor(this.overTime / DANGER_BEEP_MS) > Math.floor(before / DANGER_BEEP_MS);
@@ -322,6 +333,7 @@ export class GameEngine {
     this.highestTier = 0;
     this.lastMergeAt = -Infinity;
     this.overTime = 0;
+    this.onLine = false;
     this.state = 'playing';
     this.emit({ type: 'reset' });
   }
