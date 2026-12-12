@@ -21,6 +21,8 @@ const EMOJI: Record<ThemeId, EmojiSpec[]> = {
   animals: [e('1f42d'), e('1f439'), e('1f430'), e('1f431'), e('1f98a'), e('1f436'), e('1f43c'), e('1f981'), e('1f43b'), e('1f99b'), e('1f418')],
   //       Ping-pong Golf  Pool              Tennis            Baseball         Softball          Volleyball        Soccer           Basketball        Beach Exercise
   sports: [null, null, e('1f3b1', true), e('1f3be', true), e('26be', true), e('1f94e', true), e('1f3d0', true), e('26bd', true), e('1f3c0', true), null, null],
+  // Fruits are all drawn in code (decor.ts).
+  fruits: [null, null, null, null, null, null, null, null, null, null, null],
 };
 
 export type PieceEmoji = { image: SkImage; round: boolean };

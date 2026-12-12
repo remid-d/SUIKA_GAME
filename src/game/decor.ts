@@ -718,12 +718,182 @@ function sports(c: SkCanvas, tier: number, base: string) {
   }
 }
 
+// ---------- Fruits ----------
+
+/** Small deterministic pseudo-random sequence, so textures look the same every frame. */
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+const LEAF_GREEN = '#4F9A3A';
+
+/** A leaf of length 1 pointing up from (0, 0), drawn at (x, y) rotated by deg and scaled by s. */
+function leaf(c: SkCanvas, x: number, y: number, deg: number, s: number, col = LEAF_GREEN) {
+  const shape = path('leaf', (p) => {
+    p.moveTo(0, 0);
+    p.quadTo(0.42, -0.5, 0, -1);
+    p.quadTo(-0.42, -0.5, 0, 0);
+    p.close();
+  });
+  at(c, x, y, deg, s, () => {
+    c.drawPath(shape, fill(col));
+    c.drawLine(0, -0.05, 0, -0.85, stroke(darken(col, 0.25), 0.06));
+  });
+}
+
+/** Tiny dots on a citrus peel. */
+function pores(c: SkCanvas, base: string, seed: number) {
+  const rnd = seeded(seed);
+  for (let i = 0; i < 40; i++) {
+    const a = rnd() * Math.PI * 2;
+    const d = Math.sqrt(rnd()) * 0.85;
+    c.drawCircle(Math.cos(a) * d, Math.sin(a) * d, 0.025, fill(darken(base, 0.12), 0.6));
+  }
+}
+
+/** A citrus cut in half: rind (the base color), white pith, flesh segments. */
+function citrusHalf(c: SkCanvas, pith: string, flesh: string, n: number) {
+  c.drawCircle(0, 0, 0.86, fill(pith));
+  c.drawCircle(0, 0, 0.78, fill(flesh));
+  for (let i = 0; i < n; i++) {
+    const a = (i * 2 * Math.PI) / n;
+    c.drawLine(0, 0, Math.cos(a) * 0.78, Math.sin(a) * 0.78, stroke(pith, 0.055));
+    const m = a + Math.PI / n;
+    c.drawCircle(Math.cos(m) * 0.5, Math.sin(m) * 0.5, 0.07, fill(lighten(flesh, 0.35), 0.7));
+  }
+  c.drawCircle(0, 0, 0.09, fill(pith));
+}
+
+function fruits(c: SkCanvas, tier: number, base: string) {
+  switch (tier) {
+    case 0: {
+      // Blueberry: dusty bloom + five-pointed crown
+      c.drawCircle(-0.2, -0.2, 0.6, fill(lighten(base, 0.35), 0.3));
+      const crown = path('blueberryCrown', (p) => {
+        for (let i = 0; i < 10; i++) {
+          const a = ((-90 + i * 36) * Math.PI) / 180;
+          const r = i % 2 ? 0.13 : 0.32;
+          if (i === 0) p.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else p.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        p.close();
+      });
+      c.drawPath(crown, fill(darken(base, 0.45)));
+      c.drawCircle(0, 0, 0.1, fill(darken(base, 0.65)));
+      break;
+    }
+    case 1: // Raspberry: drupelets
+      clipped(c, () => {
+        for (let row = -4; row <= 4; row++) {
+          for (let col = -4; col <= 4; col++) {
+            const x = col * 0.3 + (row % 2 ? 0.15 : 0);
+            const y = row * 0.26;
+            if (x * x + y * y > 1.05) continue;
+            c.drawCircle(x, y, 0.15, fill(darken(base, 0.12)));
+            c.drawCircle(x, y, 0.12, fill(base));
+            c.drawCircle(x - 0.04, y - 0.04, 0.04, fill('#FFFFFF', 0.55));
+          }
+        }
+      });
+      break;
+    case 2: // Lime, cut in half
+      citrusHalf(c, '#EAF7C9', '#A9DB5A', 10);
+      break;
+    case 3: {
+      // Kiwi, cut in half: green flesh, pale core, ring of seeds
+      c.drawCircle(0, 0, 0.88, fill('#7DBA3C'));
+      c.drawCircle(0, 0, 0.6, fill('#9ACD4E'));
+      for (let i = 0; i < 24; i++) {
+        const a = (i * 2 * Math.PI) / 24;
+        c.drawLine(Math.cos(a) * 0.3, Math.sin(a) * 0.3, Math.cos(a) * 0.82, Math.sin(a) * 0.82, stroke('#C8E88A', 0.025, 0.6));
+      }
+      c.drawOval(oval(0, 0, 0.26, 0.22), fill('#F2F0CF'));
+      for (let i = 0; i < 18; i++) {
+        const deg = (i * 360) / 18;
+        const r = i % 2 ? 0.4 : 0.47;
+        at(c, Math.cos((deg * Math.PI) / 180) * r, Math.sin((deg * Math.PI) / 180) * r, deg, 1, () =>
+          c.drawOval(oval(0, 0, 0.06, 0.03), fill('#1E1A12')),
+        );
+      }
+      break;
+    }
+    case 4: // Lemon: peel dots, pointy tip, leaf
+      pores(c, base, 4);
+      c.drawOval(oval(0.86, 0, 0.12, 0.09), fill(darken(base, 0.08)));
+      c.drawCircle(0, -0.62, 0.06, fill('#7A6A2A'));
+      leaf(c, 0.02, -0.62, 50, 0.36);
+      break;
+    case 5: // Plum: crease, bloom, stem
+      c.drawCircle(-0.25, -0.25, 0.55, fill(lighten(base, 0.4), 0.25));
+      c.drawPath(
+        path('plumCrease', (p) => {
+          p.moveTo(0, -0.92);
+          p.quadTo(0.38, 0, 0, 0.95);
+        }),
+        stroke(darken(base, 0.3), 0.05),
+      );
+      c.drawOval(oval(0, -0.8, 0.12, 0.07), fill(darken(base, 0.4)));
+      c.drawLine(0, -0.8, 0.12, -0.97, stroke('#6B4A2A', 0.07));
+      break;
+    case 6: // Orange: peel dots, green calyx, leaf
+      pores(c, base, 6);
+      leaf(c, 0.04, -0.6, 40, 0.38);
+      c.drawCircle(0, -0.6, 0.09, fill('#5C8A2E'));
+      break;
+    case 7: // Pomegranate: crown + soft highlights
+      c.drawOval(oval(0.35, 0.3, 0.35, 0.25), fill('#F2B04C', 0.25));
+      c.drawPath(polygon('pomCrown', 6, 0.3), fill(darken(base, 0.3)));
+      c.drawCircle(0, 0, 0.17, fill(darken(base, 0.55)));
+      break;
+    case 8: // Grapefruit, cut in half
+      citrusHalf(c, '#FFF1DC', '#F26B6B', 12);
+      break;
+    case 9: {
+      // Coconut: hairy fibers + three eyes
+      const rnd = seeded(9);
+      clipped(c, () => {
+        for (let i = 0; i < 70; i++) {
+          const a = rnd() * Math.PI * 2;
+          const d = Math.sqrt(rnd()) * 0.95;
+          const x = Math.cos(a) * d;
+          const y = Math.sin(a) * d;
+          const t = (rnd() - 0.5) * 1.2;
+          const col = i % 3 ? darken(base, 0.25) : lighten(base, 0.2);
+          c.drawLine(x, y, x + Math.cos(t) * 0.16, y + Math.sin(t) * 0.16, stroke(col, 0.035, 0.8));
+        }
+      });
+      for (const [x, y] of [
+        [-0.2, -0.2],
+        [0.2, -0.2],
+        [0, 0.12],
+      ]) {
+        c.drawCircle(x, y, 0.1, fill('#3A2414'));
+      }
+      break;
+    }
+    case 10: // Pumpkin: vertical ribs + stem
+      clipped(c, () => {
+        for (const rx of [0.3, 0.65]) c.drawOval(oval(0, 0, rx, 1.02), stroke(darken(base, 0.22), 0.05));
+        c.drawOval(oval(-0.47, 0, 0.1, 0.7), fill(lighten(base, 0.3), 0.35));
+        c.drawOval(oval(0.15, 0, 0.08, 0.75), fill(lighten(base, 0.3), 0.3));
+        c.drawRect(Skia.XYWHRect(-0.09, -1, 0.18, 0.3), fill('#5E7A2E'));
+      });
+      leaf(c, 0.1, -0.72, 70, 0.32);
+      break;
+  }
+}
+
 const DECOR: Record<ThemeId, (c: SkCanvas, tier: number, base: string) => void> = {
   space,
   ocean,
   gems,
   animals,
   sports,
+  fruits,
 };
 
 /** Draw the details of one piece. Canvas must already be in unit space (see render.ts). */

@@ -110,3 +110,23 @@ Chaque prompt est autonome : copiez la ligne entière. Les couleurs reprennent c
 9. **Basketball** — `Round game sprite of a basketball, orange #E8742A, black curved lines, pebbled texture, fills a perfect circle, centered, clean flat 2D game art style, soft shading, clean dark outline, transparent background, no text, no logos`
 10. **Beach ball** — `Round game sprite of an inflatable beach ball, coral red #F04E5E alternating with white, yellow and blue segments, glossy highlight, fills a perfect circle, centered, clean flat 2D game art style, clean dark outline, transparent background, no text`
 11. **Exercise ball** — `Round game sprite of a large gym exercise ball, purple #8A4FD9, smooth glossy rubber with a soft highlight, fills a perfect circle, centered, clean flat 2D game art style, soft shading, clean dark outline, transparent background, no text, no logos`
+
+---
+
+## 🍊 Fruits
+
+**Fond du thème**
+> Mobile game background, sunny orchard at dusk, deep olive green #1F2A14, soft out-of-focus tree leaves and warm golden light, calm and uncluttered, flat 2D illustration, portrait 9:16, no text, no fruit in the foreground
+
+**Boules**
+1. **Blueberry** — `Round game sprite of a single blueberry, indigo blue #4A5BD9, dusty bloom and small five-pointed crown at the center, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`
+2. **Raspberry** — `Round game sprite of a raspberry seen from the side, raspberry pink #E0336B, many small round glossy drupelets, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`
+3. **Lime** — `Round game sprite of a lime cut in half, dark green rind #4E9A2A, pale pith ring, juicy light green segments radiating from the center, fills a perfect circle, centered, juicy flat 2D cartoon style, clean dark outline, transparent background, no text`
+4. **Kiwi** — `Round game sprite of a kiwi cut in half, thin brown skin rim #8A6A3F, bright green flesh, creamy white core, ring of small black seeds, fills a perfect circle, centered, juicy flat 2D cartoon style, clean dark outline, transparent background, no text`
+5. **Lemon** — `Round game sprite of a round lemon, bright yellow #F7E04A, dotted peel, small green leaf on top kept inside the circle, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`
+6. **Plum** — `Round game sprite of a plum, deep purple #7B3F8C, soft dusty bloom, curved crease and short brown stem, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`
+7. **Orange** — `Round game sprite of an orange, bright orange #FF9A1F, dotted peel, small green calyx and leaf on top kept inside the circle, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`
+8. **Pomegranate** — `Round game sprite of a pomegranate seen from above, deep red #C62839, small star-shaped crown at the center, soft golden blush, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`
+9. **Grapefruit** — `Round game sprite of a grapefruit cut in half, golden yellow rind #F2B24C, white pith ring, juicy pink-red segments radiating from the center, fills a perfect circle, centered, juicy flat 2D cartoon style, clean dark outline, transparent background, no text`
+10. **Coconut** — `Round game sprite of a whole coconut, brown #7A5230, hairy fibrous shell, three dark eyes, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`
+11. **Pumpkin** — `Round game sprite of a round pumpkin, orange #F07A1A, vertical ribs, short green stem and small leaf kept inside the circle, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`

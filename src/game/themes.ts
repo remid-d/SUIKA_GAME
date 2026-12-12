@@ -1,7 +1,7 @@
 // Each theme is pure data: 11 tiers (smallest → largest) plus scene colors
 // for dark and light mode. Gameplay is identical across themes.
 
-export type ThemeId = 'space' | 'ocean' | 'gems' | 'animals' | 'sports';
+export type ThemeId = 'space' | 'ocean' | 'gems' | 'animals' | 'sports' | 'fruits';
 
 export type TierStyle = { name: string; color: string };
 
@@ -110,6 +110,25 @@ export const THEMES: Record<ThemeId, Theme> = {
       t('Basketball', '#E8742A'),
       t('Beach ball', '#F04E5E'),
       t('Exercise ball', '#8A4FD9'),
+    ],
+  },
+  fruits: {
+    id: 'fruits',
+    label: 'Fruits',
+    scenes: { dark: s('#1F2A14', '#2C3B1D', '#E8A33C'), light: s('#FFF6E0', '#FFE9C2', '#D9822B') },
+    // Cut fruits (lime, kiwi, grapefruit): the tier color is the rind, the flesh is drawn in decor.ts.
+    tiers: [
+      t('Blueberry', '#4A5BD9'),
+      t('Raspberry', '#E0336B'),
+      t('Lime', '#4E9A2A'),
+      t('Kiwi', '#8A6A3F'),
+      t('Lemon', '#F7E04A'),
+      t('Plum', '#7B3F8C'),
+      t('Orange', '#FF9A1F'),
+      t('Pomegranate', '#C62839'),
+      t('Grapefruit', '#F2B24C'),
+      t('Coconut', '#7A5230'),
+      t('Pumpkin', '#F07A1A'),
     ],
   },
 };
