@@ -1,4 +1,4 @@
-// Pictures used for pieces instead of the code-drawn style (Fruits and Sports themes).
+// Pictures used for pieces instead of the code-drawn style (Fruits, Sports and Ocean themes).
 //
 // Each PNG is square and transparent, with the subject's body circle centered.
 // `pad` is the image half-size in piece radii: 1 means the picture is exactly the
@@ -44,6 +44,22 @@ const SETS: Partial<Record<ThemeId, PictureSet>> = {
       require('../../assets/pieces/sports/09-basketball.png'),
       require('../../assets/pieces/sports/10-beach.png'),
       require('../../assets/pieces/sports/11-exercise.png'),
+    ],
+  },
+  ocean: {
+    pad: 1.18, // the pufferfish's side fins are the farthest part
+    sources: [
+      require('../../assets/pieces/ocean/01-plankton.png'),
+      require('../../assets/pieces/ocean/02-shrimp.png'),
+      require('../../assets/pieces/ocean/03-clownfish.png'),
+      require('../../assets/pieces/ocean/04-crab.png'),
+      require('../../assets/pieces/ocean/05-jellyfish.png'),
+      require('../../assets/pieces/ocean/06-pufferfish.png'),
+      require('../../assets/pieces/ocean/07-octopus.png'),
+      require('../../assets/pieces/ocean/08-turtle.png'),
+      require('../../assets/pieces/ocean/09-dolphin.png'),
+      require('../../assets/pieces/ocean/10-shark.png'),
+      require('../../assets/pieces/ocean/11-whale.png'),
     ],
   },
 };

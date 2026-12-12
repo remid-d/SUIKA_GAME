@@ -1,13 +1,19 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ButtonLabel, Chunky, RainbowTitle, Sticker, T } from '../ui/kit';
+import { PopIn, Wiggle } from '../ui/motion';
 import { CANDY, INK, type Palette } from '../ui/palette';
 
 /** Pause / game over card color: light in both modes so all text is black. */
 export const PANEL = '#FFF7E8';
 export const PANEL_DIM = '#7A6690';
 
-export type OverlayButton = { label: string; onPress: () => void; color: string; badge?: number };
+export type OverlayButton = {
+  label: string;
+  onPress: () => void;
+  color: string;
+  badge?: number;
+};
 
 /** Dimmed panel shown over the game (pause, game over). */
 export function Overlay({
@@ -23,25 +29,29 @@ export function Overlay({
 }) {
   return (
     <View style={styles.backdrop}>
-      <Sticker color={PANEL} style={styles.card} tilt={-1.5}>
-        <View style={styles.title}>
-          <View style={[styles.titleBand, { backgroundColor: CANDY.yellow }]} />
-          <RainbowTitle text={title} size={40} color={INK} />
-        </View>
-        {children}
-        {buttons.map((b) => (
-          <Chunky key={b.label} color={b.color} onPress={b.onPress}>
-            <ButtonLabel size={22}>{b.label}</ButtonLabel>
-            {!!b.badge && (
-              <View style={styles.badge}>
-                <T font="display" size={13} color="#FFFFFF" style={{ marginTop: 2 }}>
-                  {b.badge}
-                </T>
-              </View>
-            )}
-          </Chunky>
-        ))}
-      </Sticker>
+      <PopIn from={0.5} style={styles.cardWrap}>
+        <Sticker color={PANEL} style={styles.card} tilt={-1.5}>
+          <View style={styles.title}>
+            <View style={[styles.titleBand, { backgroundColor: CANDY.yellow }]} />
+            <RainbowTitle text={title} size={40} color={INK} />
+          </View>
+          {children}
+          {buttons.map((b, i) => (
+            <PopIn key={b.label} delay={150 + i * 80} from={0.4}>
+              <Chunky color={b.color} onPress={b.onPress}>
+                <ButtonLabel size={22}>{b.label}</ButtonLabel>
+                {!!b.badge && (
+                  <Wiggle style={styles.badge}>
+                    <T font="display" size={13} color="#FFFFFF" style={{ marginTop: 2 }}>
+                      {b.badge}
+                    </T>
+                  </Wiggle>
+                )}
+              </Chunky>
+            </PopIn>
+          ))}
+        </Sticker>
+      </PopIn>
     </View>
   );
 }
@@ -54,7 +64,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 26,
   },
-  card: { width: '100%', maxWidth: 360, padding: 20, gap: 12 },
+  cardWrap: { width: '100%', maxWidth: 360 },
+  card: { padding: 20, gap: 12 },
   title: { marginBottom: 4, justifyContent: 'center' },
   titleBand: {
     position: 'absolute',

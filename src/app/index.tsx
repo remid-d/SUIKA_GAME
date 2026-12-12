@@ -12,6 +12,7 @@ import { feedback, preloadSounds } from '../game/feedback';
 import { sceneFor, THEMES } from '../game/themes';
 import { useSettings } from '../settings/SettingsContext';
 import { ButtonLabel, Chunky, Sticker, T, Tag } from '../ui/kit';
+import { Bump, PopIn, Wiggle } from '../ui/motion';
 import { CANDY, INK } from '../ui/palette';
 
 /** Home screen = the game: HUD (pause, best, next piece, score, coins), the jar, and pause / game over panels.
@@ -30,6 +31,7 @@ export default function GameScreen() {
   const [reward, setReward] = useState<Reward | null>(null);
   const [comboText, setComboText] = useState('');
   const [comboOpacity] = useState(() => new Animated.Value(0));
+  const [comboPop] = useState(() => new Animated.Value(1));
 
   // Latest store functions without re-subscribing to the engine.
   const store = useRef(s);
@@ -58,6 +60,13 @@ export default function GameScreen() {
               setComboText(`Combo ×${e.combo}  +${e.points}`);
               comboOpacity.stopAnimation();
               comboOpacity.setValue(1);
+              comboPop.setValue(0);
+              Animated.spring(comboPop, {
+                toValue: 1,
+                friction: 4,
+                tension: 180,
+                useNativeDriver: true,
+              }).start();
               Animated.timing(comboOpacity, {
                 toValue: 0,
                 duration: 900,
@@ -86,7 +95,7 @@ export default function GameScreen() {
             break;
         }
       }),
-    [engine, comboOpacity],
+    [engine, comboOpacity, comboPop],
   );
 
   const openMenu = () => router.push('/menu');
@@ -123,43 +132,72 @@ export default function GameScreen() {
         <Chunky small color={CANDY.yellow} onPress={() => engine.pause()} style={styles.pauseButton}>
           <ButtonLabel size={18}>II</ButtonLabel>
           {s.claimable > 0 && (
-            <View style={styles.dot}>
+            <Wiggle style={styles.dot}>
               <T font="display" size={11} color="#FFFFFF" style={{ marginTop: 2 }}>
                 {s.claimable}
               </T>
-            </View>
+            </Wiggle>
           )}
         </Chunky>
 
-        <Sticker color={CANDY.blue} style={styles.best} tilt={-2}>
-          <T font="display" size={11} style={styles.smallLabel}>
-            BEST
-          </T>
-          <T font="display" size={17}>
-            {shownBest}
-          </T>
-        </Sticker>
+        <Bump trigger={shownBest} amount={0.12}>
+          <Sticker color={CANDY.blue} style={styles.best} tilt={-2}>
+            <T font="display" size={11} style={styles.smallLabel}>
+              BEST
+            </T>
+            <T font="display" size={17}>
+              {shownBest}
+            </T>
+          </Sticker>
+        </Bump>
 
         <View style={{ flex: 1 }} />
 
-        <Sticker color={CANDY.pink} style={styles.next} tilt={2}>
-          <T font="display" size={13} style={styles.smallLabel}>
-            NEXT
-          </T>
-          <PieceIcon tier={nextTier} theme={theme} size={36} />
-        </Sticker>
+        <Bump trigger={nextTier} amount={0.15}>
+          <Sticker color={CANDY.pink} style={styles.next} tilt={2}>
+            <T font="display" size={13} style={styles.smallLabel}>
+              NEXT
+            </T>
+            <PieceIcon tier={nextTier} theme={theme} size={36} />
+          </Sticker>
+        </Bump>
       </View>
 
       <View style={styles.scoreRow}>
         <View style={styles.coins}>
-          <CoinPill amount={s.coins} small />
+          <Bump trigger={s.coins}>
+            <CoinPill amount={s.coins} small />
+          </Bump>
         </View>
-        <Sticker color="#FFFFFF" tilt={-2} style={styles.scoreBox}>
-          <T font="display" size={32} style={{ marginTop: 5 }}>
-            {score}
-          </T>
-        </Sticker>
-        <Animated.View style={[styles.comboWrap, { opacity: comboOpacity }]}>
+        <Bump trigger={score} amount={0.18}>
+          <Sticker color="#FFFFFF" tilt={-2} style={styles.scoreBox}>
+            <T font="display" size={32} style={{ marginTop: 5 }}>
+              {score}
+            </T>
+          </Sticker>
+        </Bump>
+        <Animated.View
+          style={[
+            styles.comboWrap,
+            {
+              opacity: comboOpacity,
+              transform: [
+                {
+                  translateY: comboOpacity.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-16, 0],
+                  }),
+                },
+                {
+                  scale: comboPop.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.3, 1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
           <Tag color={CANDY.pink} size={15} tilt={3}>
             {comboText}
           </Tag>
@@ -173,9 +211,22 @@ export default function GameScreen() {
           title="PAUSED"
           ui={ui}
           buttons={[
-            { label: 'Resume', onPress: () => engine.resume(), color: CANDY.green },
-            { label: 'Menu', onPress: openMenu, color: CANDY.blue, badge: s.claimable },
-            { label: 'Restart', onPress: () => engine.reset(), color: CANDY.orange },
+            {
+              label: 'Resume',
+              onPress: () => engine.resume(),
+              color: CANDY.green,
+            },
+            {
+              label: 'Menu',
+              onPress: openMenu,
+              color: CANDY.blue,
+              badge: s.claimable,
+            },
+            {
+              label: 'Restart',
+              onPress: () => engine.reset(),
+              color: CANDY.orange,
+            },
           ]}
         />
       )}
@@ -185,19 +236,30 @@ export default function GameScreen() {
           title="GAME OVER"
           ui={ui}
           buttons={[
-            { label: 'Play again', onPress: () => engine.reset(), color: CANDY.green },
-            { label: 'Menu', onPress: openMenu, color: CANDY.blue, badge: s.claimable },
+            {
+              label: 'Play again',
+              onPress: () => engine.reset(),
+              color: CANDY.green,
+            },
+            {
+              label: 'Menu',
+              onPress: openMenu,
+              color: CANDY.blue,
+              badge: s.claimable,
+            },
           ]}
         >
           <T font="display" size={54} style={[styles.center, { marginTop: 6 }]}>
             {score}
           </T>
           {newBest ? (
-            <Sticker color={CANDY.pink} tilt={-3} style={styles.recordTag}>
-              <T font="display" size={18}>
-                NEW BEST SCORE!
-              </T>
-            </Sticker>
+            <Wiggle style={{ alignSelf: 'center' }}>
+              <Sticker color={CANDY.pink} tilt={-3} style={styles.recordTag}>
+                <T font="display" size={18}>
+                  NEW BEST SCORE!
+                </T>
+              </Sticker>
+            </Wiggle>
           ) : (
             <T font="semi" size={16} color={PANEL_DIM} style={styles.center}>
               Best: {best}
@@ -213,23 +275,25 @@ export default function GameScreen() {
             </T>
           </View>
           {reward && (
-            <Sticker color={CANDY.yellow} style={styles.reward} tilt={1.5}>
-              <View style={styles.rewardTotal}>
-                <CoinIcon size={26} />
-                <T font="display" size={28} style={{ marginTop: 4 }}>
-                  +{reward.total}
+            <PopIn delay={450} from={0.3}>
+              <Sticker color={CANDY.yellow} style={styles.reward} tilt={1.5}>
+                <View style={styles.rewardTotal}>
+                  <CoinIcon size={26} />
+                  <T font="display" size={28} style={{ marginTop: 4 }}>
+                    +{reward.total}
+                  </T>
+                </View>
+                <T font="semi" size={13}>
+                  {[
+                    `Score ${reward.fromScore}`,
+                    reward.bigPiece > 0 && `Big piece +${reward.bigPiece}`,
+                    reward.record > 0 && `Record +${reward.record}`,
+                  ]
+                    .filter(Boolean)
+                    .join('  ·  ')}
                 </T>
-              </View>
-              <T font="semi" size={13}>
-                {[
-                  `Score ${reward.fromScore}`,
-                  reward.bigPiece > 0 && `Big piece +${reward.bigPiece}`,
-                  reward.record > 0 && `Record +${reward.record}`,
-                ]
-                  .filter(Boolean)
-                  .join('  ·  ')}
-              </T>
-            </Sticker>
+              </Sticker>
+            </PopIn>
           )}
         </Overlay>
       )}
@@ -262,16 +326,64 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  best: { paddingVertical: 3, paddingHorizontal: 12, alignItems: 'center', borderRadius: 14 },
-  next: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingLeft: 10, paddingRight: 4, borderRadius: 16 },
+  best: {
+    paddingVertical: 3,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    borderRadius: 14,
+  },
+  next: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 2,
+    paddingLeft: 10,
+    paddingRight: 4,
+    borderRadius: 16,
+  },
   smallLabel: { marginTop: 2 },
-  scoreRow: { alignItems: 'center', height: 84, paddingTop: 4, zIndex: 2, elevation: 2 },
-  scoreBox: { paddingHorizontal: 18, paddingVertical: 0, borderRadius: 16, minWidth: 90, alignItems: 'center' },
+  scoreRow: {
+    alignItems: 'center',
+    height: 84,
+    paddingTop: 4,
+    zIndex: 2,
+    elevation: 2,
+  },
+  scoreBox: {
+    paddingHorizontal: 18,
+    paddingVertical: 0,
+    borderRadius: 16,
+    minWidth: 90,
+    alignItems: 'center',
+  },
   coins: { position: 'absolute', left: 14, top: 12 },
-  comboWrap: { position: 'absolute', bottom: -10, alignItems: 'center', zIndex: 3, elevation: 3 },
+  comboWrap: {
+    position: 'absolute',
+    bottom: -10,
+    alignItems: 'center',
+    zIndex: 3,
+    elevation: 3,
+  },
   center: { textAlign: 'center' },
-  recordTag: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 14, borderRadius: 14 },
-  reward: { paddingVertical: 8, alignItems: 'center', gap: 2, marginBottom: 4, borderRadius: 16 },
+  recordTag: {
+    alignSelf: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+  },
+  reward: {
+    paddingVertical: 8,
+    alignItems: 'center',
+    gap: 2,
+    marginBottom: 4,
+    borderRadius: 16,
+  },
   rewardTotal: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  biggest: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 2 },
+  biggest: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginBottom: 2,
+  },
 });

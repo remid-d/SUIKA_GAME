@@ -10,6 +10,7 @@ import { ShopTab } from '../components/menu/ShopTab';
 import { feedback } from '../game/feedback';
 import { useSettings } from '../settings/SettingsContext';
 import { ButtonLabel, Chunky, T, Tag } from '../ui/kit';
+import { Bump, PopIn, Wiggle } from '../ui/motion';
 import { CANDY, INK } from '../ui/palette';
 
 const TABS = [
@@ -38,7 +39,9 @@ export default function MenuScreen() {
             MERGE DROP
           </Tag>
         </View>
-        <CoinPill amount={s.coins} />
+        <Bump trigger={s.coins}>
+          <CoinPill amount={s.coins} />
+        </Bump>
       </View>
 
       <View style={styles.tabs}>
@@ -59,16 +62,22 @@ export default function MenuScreen() {
                 },
               ]}
             >
-              <T size={18}>{t.icon}</T>
+              {active ? (
+                <PopIn key={tab} from={0.4}>
+                  <T size={18}>{t.icon}</T>
+                </PopIn>
+              ) : (
+                <T size={18}>{t.icon}</T>
+              )}
               <T font="display" size={12} color={INK} style={[styles.tabText, !active && { opacity: 0.6 }]}>
                 {t.label}
               </T>
               {t.id === 'missions' && s.claimable > 0 && (
-                <View style={styles.dot}>
+                <Wiggle style={styles.dot}>
                   <T font="display" size={11} color="#FFFFFF" style={{ marginTop: 2 }}>
                     {s.claimable}
                   </T>
-                </View>
+                </Wiggle>
               )}
             </Pressable>
           );
@@ -76,10 +85,12 @@ export default function MenuScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        {tab === 'records' && <RecordsTab />}
-        {tab === 'shop' && <ShopTab />}
-        {tab === 'missions' && <MissionsTab />}
-        {tab === 'settings' && <SettingsTab />}
+        <PopIn key={tab} from={0.92}>
+          {tab === 'records' && <RecordsTab />}
+          {tab === 'shop' && <ShopTab />}
+          {tab === 'missions' && <MissionsTab />}
+          {tab === 'settings' && <SettingsTab />}
+        </PopIn>
       </ScrollView>
 
       <View style={styles.footer}>
@@ -93,8 +104,20 @@ export default function MenuScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 10 },
-  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+  },
+  tabs: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 6,
+  },
   tab: {
     flex: 1,
     alignItems: 'center',
