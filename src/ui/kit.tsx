@@ -125,7 +125,7 @@ export function Tag({
 }) {
   return (
     <Sticker color={color} tilt={tilt} style={[styles.tag, { borderRadius: size * 0.7 }, style]}>
-      <T font="display" size={size} style={{ marginTop: size * 0.15 }}>
+      <T font="display" size={size} style={{ lineHeight: size * 1.3, paddingTop: size * 0.15 }}>
         {children}
       </T>
     </Sticker>
