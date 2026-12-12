@@ -130,3 +130,41 @@ Chaque prompt est autonome : copiez la ligne entière. Les couleurs reprennent c
 9. **Grapefruit** — `Round game sprite of a grapefruit cut in half, golden yellow rind #F2B24C, white pith ring, juicy pink-red segments radiating from the center, fills a perfect circle, centered, juicy flat 2D cartoon style, clean dark outline, transparent background, no text`
 10. **Coconut** — `Round game sprite of a whole coconut, brown #7A5230, hairy fibrous shell, three dark eyes, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`
 11. **Pumpkin** — `Round game sprite of a round pumpkin, orange #F07A1A, vertical ribs, short green stem and small leaf kept inside the circle, fills a perfect circle, centered, juicy flat 2D cartoon style, soft shading, clean dark outline, transparent background, no text`
+
+---
+
+## 🧺 Bacs (un par thème)
+
+Le bac est la zone de jeu dans laquelle tombent les boules. Dans le jeu, son **intérieur mesure exactement 3 de large pour 4 de haut**, et les boules sont dessinées par-dessus l'image. Pour que l'image se cale bien :
+
+- **Format portrait 3:4** (par exemple 1536×2048, ou 768×1024).
+- **Vue de face, bien droite, sans perspective** : on voit le fond du bac, pas le dessus ni les côtés en biais.
+- **Bac ouvert en haut, rectangulaire, qui remplit presque toute l'image.** Murs gauche, droit et fond **fins et réguliers** (environ 4 % de la largeur), sans rien qui dépasse vers l'intérieur.
+- **Intérieur vide et calme** : pas d'objet, pas de personnage, peu de contraste, pour que les boules restent lisibles par-dessus.
+- **Fond uni hors du bac** (transparent si possible, sinon blanc uni) : je le détourerai comme pour les boules.
+- Pas de texte, pas de logo.
+
+Chaque prompt est autonome : copiez la ligne entière.
+
+1. **🍊 Fruits — caisse de marché en bois**
+   `Front view of an empty open-top wooden market crate, perfectly straight orthographic view with no perspective, tall rectangular portrait shape filling the image, thin even wooden plank walls on the left, right and bottom, warm honey-colored wood with soft grain, inside shows the dark back planks softly shaded and calm, a few tiny green leaves only on the outer top corners, cute flat 2D cartoon game art, clean dark outline, empty interior, plain transparent background outside the crate, no text, no fruit, 3:4 portrait`
+
+2. **🌊 Ocean — aquarium**
+   `Front view of an empty open-top glass aquarium, perfectly straight orthographic view with no perspective, tall rectangular portrait shape filling the image, thin even turquoise glass frame on the left, right and bottom, inside: calm deep blue water gradient with a thin strip of sand at the very bottom, a few small rising bubbles and faint light rays, soft low-contrast details, cute flat 2D cartoon game art, clean dark outline, no fish, no plants in the middle, plain transparent background outside the tank, no text, 3:4 portrait`
+
+3. **🪐 Space — capsule spatiale**
+   `Front view of an empty open-top spaceship cargo pod, perfectly straight orthographic view with no perspective, tall rectangular portrait shape filling the image, thin even brushed-metal walls on the left, right and bottom with small rivets and a few glowing cyan lights, inside: a calm dark navy starfield window with faint tiny stars, soft low-contrast details, cute flat 2D cartoon game art, clean dark outline, empty interior, no planets, plain transparent background outside the pod, no text, 3:4 portrait`
+
+4. **⚽ Sports — chariot à ballons de gymnase**
+   `Front view of an empty open-top gym ball cart, perfectly straight orthographic view with no perspective, tall rectangular portrait shape filling the image, thin even steel frame on the left, right and bottom with a fine wire mesh, inside: a calm dark green gym wall with faint white court lines, soft low-contrast details, cute flat 2D cartoon game art, clean dark outline, empty interior, no balls, plain transparent background outside the cart, no text, 3:4 portrait`
+
+5. **💎 Gems — écrin à bijoux en velours**
+   `Front view of an empty open-top jewelry box, perfectly straight orthographic view with no perspective, tall rectangular portrait shape filling the image, thin even polished gold walls on the left, right and bottom with small engraved ornaments, inside: soft deep purple velvet lining with subtle folds and a few faint sparkles, low-contrast details, cute flat 2D cartoon game art, clean dark outline, empty interior, no gems, plain transparent background outside the box, no text, 3:4 portrait`
+
+6. **🐾 Animals — caisse de ferme avec paille**
+   `Front view of an empty open-top farm crate, perfectly straight orthographic view with no perspective, tall rectangular portrait shape filling the image, thin even rustic wooden walls on the left, right and bottom, inside: a calm warm barn wall in soft brown tones with a low layer of golden straw at the very bottom, low-contrast details, cute flat 2D cartoon game art, clean dark outline, empty interior, no animals, plain transparent background outside the crate, no text, 3:4 portrait`
+
+**Si le résultat n'est pas bon :**
+- Le bac est vu en biais ou d'en haut → ajoutez `flat front elevation view, like a 2D game sprite`.
+- Les murs sont trop épais → ajoutez `very thin walls, the inside takes almost all the space`.
+- L'intérieur est trop chargé → ajoutez `minimal, simple, mostly empty`.
