@@ -4,6 +4,8 @@ import {
   MipmapMode,
   PaintStyle,
   Skia,
+  StrokeCap,
+  StrokeJoin,
   type SkCanvas,
   type SkPicture,
 } from '@shopify/react-native-skia';
@@ -160,95 +162,72 @@ inkStroke.setAntiAlias(true);
 inkStroke.setStyle(PaintStyle.Stroke);
 inkStroke.setColor(color(INK));
 
-/** Rounded rectangle with its own radius for the top and bottom corners. */
-function box(x: number, y: number, w: number, h: number, rTop: number, rBottom: number) {
-  return {
-    rect: Skia.XYWHRect(x, y, w, h),
-    topLeft: { x: rTop, y: rTop },
-    topRight: { x: rTop, y: rTop },
-    bottomRight: { x: rBottom, y: rBottom },
-    bottomLeft: { x: rBottom, y: rBottom },
-  };
+/** True for dark backgrounds, where a black line needs a light edge to stay visible. */
+function isDark(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 < 110;
 }
+const halo = Skia.Paint();
+halo.setAntiAlias(true);
+halo.setStyle(PaintStyle.Stroke);
+halo.setStrokeCap(StrokeCap.Round);
+halo.setStrokeJoin(StrokeJoin.Round);
+halo.setColor(color('#FFFFFF'));
 
-/**
- * Default jar for every theme, in the app's cartoon style: a chunky box in the theme's wall
- * color with thick ink outlines, rounded rims on top of the walls and a glassy shine inside.
- * The playfield (WORLD.container) is exactly the inner area; pieces are drawn over it.
- */
+/** Default jar for every theme: the play area with a thick black U-shaped outline. */
 function drawJar(c: SkCanvas, scene: Scene) {
   const { left, right, top, floor } = WORLD.container;
-  const wall = 12; // visible wall thickness
-  const w = right - left;
-  const h = floor - top;
-
-  // Outer shell
-  fill.setColor(color(scene.wall));
-  fill.setAlphaf(1);
-  const outer = box(left - wall, top, w + 2 * wall, h + wall + 4, 6, 26);
-  c.drawRRect(outer, fill);
-  inkStroke.setStrokeWidth(5);
-  c.drawRRect(outer, inkStroke);
-  // Lighter front face strip under the floor (toy-like depth)
-  fill.setColor(color(lighten(scene.wall, 0.25)));
-  c.drawRRect(box(left + 10, floor + 4, w - 20, 6, 3, 3), fill);
-
-  // Inside
   fill.setColor(color(scene.container));
-  const inner = box(left, top, w, h, 0, 16);
-  c.drawRRect(inner, fill);
-  // soft shadow at the bottom and a glassy shine on the left
-  fill.setColor(color('#000000'));
-  fill.setAlphaf(0.12);
-  c.drawRRect(box(left, floor - 22, w, 22, 0, 16), fill);
-  fill.setColor(color('#FFFFFF'));
-  fill.setAlphaf(0.1);
-  c.drawRRect(box(left + 10, top + 24, 10, h - 70, 5, 5), fill);
-  fill.setAlphaf(0.07);
-  c.drawRRect(box(left + 26, top + 24, 4, h - 120, 2, 2), fill);
   fill.setAlphaf(1);
-  inkStroke.setStrokeWidth(3);
-  c.drawRRect(inner, inkStroke);
+  c.drawRect(Skia.XYWHRect(left, top, right - left, floor - top), fill);
 
-  // Rounded rims on top of both walls
-  for (const x of [left - wall - 4, right - 4]) {
-    const rim = box(x, top - 8, wall + 8, 16, 8, 8);
-    fill.setColor(color(lighten(scene.wall, 0.3)));
-    c.drawRRect(rim, fill);
-    inkStroke.setStrokeWidth(4);
-    c.drawRRect(rim, inkStroke);
+  const t = 8; // line width; drawn outside the play area so pieces never cover it
+  const o = t / 2;
+  const u = Skia.PathBuilder.Make();
+  u.moveTo(left - o, top - 6);
+  u.lineTo(left - o, floor + o);
+  u.lineTo(right + o, floor + o);
+  u.lineTo(right + o, top - 6);
+  const path = u.build();
+  if (isDark(scene.background)) {
+    halo.setAlphaf(0.45);
+    halo.setStrokeWidth(t + 4);
+    halo.setPathEffect(null);
+    c.drawPath(path, halo);
   }
+  inkStroke.setStrokeWidth(t);
+  c.drawPath(path, inkStroke);
 }
 
-/** Danger line as a row of round dots: calm white when safe, red and pulsing when game over is near. */
-function drawDangerDots(c: SkCanvas, state: FrameState) {
+const dangerDash = Skia.Paint();
+dangerDash.setAntiAlias(true);
+dangerDash.setStyle(PaintStyle.Stroke);
+dangerDash.setStrokeCap(StrokeCap.Round);
+const DASH = Skia.PathEffect.MakeDash([14, 14], 0);
+dangerDash.setPathEffect(DASH);
+
+/** Danger line: thick black dashes; red and blinking when game over is near. */
+function drawDangerDots(c: SkCanvas, state: FrameState, scene: Scene) {
   const { left, right } = WORLD.container;
   const y = WORLD.dangerY;
-  let radius = 3;
-  let dotColor = '#FFFFFF';
-  let alpha = 0.55;
+  dangerDash.setColor(color(INK));
+  dangerDash.setAlphaf(1);
+  dangerDash.setStrokeWidth(5);
   if (state.danger > 0) {
     const speed = 0.008 + 0.02 * state.danger; // radians per ms
     const blink = 0.5 + 0.5 * Math.abs(Math.sin(state.time * speed));
-    fill.setColor(color('#FF3B5C'));
-    fill.setAlphaf(0.14 * blink * (0.5 + state.danger));
-    c.drawRect(Skia.XYWHRect(left, y - 30, right - left, 60), fill); // red glow band
-    radius = 3.4 + 1.6 * blink * state.danger;
-    dotColor = '#FF3B5C';
-    alpha = 1;
+    dangerDash.setColor(color('#FF3B5C'));
+    dangerDash.setAlphaf(0.5 + 0.5 * blink);
+    dangerDash.setStrokeWidth(5 + 2 * state.danger);
   }
-  const gap = 18;
-  const n = Math.floor((right - left - 12) / gap);
-  const start = left + (right - left - n * gap) / 2;
-  for (let i = 0; i <= n; i++) {
-    const x = start + i * gap;
-    fill.setColor(color(INK));
-    fill.setAlphaf(alpha);
-    c.drawCircle(x, y, radius + 1.6, fill);
-    fill.setColor(color(dotColor));
-    c.drawCircle(x, y, radius, fill);
+  if (state.danger <= 0 && isDark(scene.container)) {
+    halo.setAlphaf(0.4);
+    halo.setStrokeWidth(8);
+    halo.setPathEffect(DASH);
+    c.drawLine(left + 10, y, right - 10, y, halo);
+    halo.setPathEffect(null);
   }
-  fill.setAlphaf(1);
+  c.drawLine(left + 10, y, right - 10, y, dangerDash);
 }
 
 export function drawFrame(state: FrameState, theme: Theme, scene: Scene, layout: Layout): SkPicture {
@@ -261,7 +240,7 @@ export function drawFrame(state: FrameState, theme: Theme, scene: Scene, layout:
   c.scale(layout.scale, layout.scale);
 
   drawJar(c, scene);
-  drawDangerDots(c, state);
+  drawDangerDots(c, state, scene);
 
   // Aim guide: a soft vertical line from the held piece down to where it will land.
   const h = state.held;
