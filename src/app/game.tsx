@@ -4,14 +4,16 @@ import { Animated, AppState, BackHandler, Pressable, StyleSheet, Text, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GameCanvas } from '../components/GameCanvas';
 import { Overlay } from '../components/Overlay';
+import { CoinIcon } from '../components/Coin';
 import { PieceIcon } from '../components/PieceIcon';
+import type { Reward } from '../game/economy';
 import { GameEngine, type GameEvent, type GameState } from '../game/engine';
 import { sceneFor, THEMES } from '../game/themes';
 import { useSettings } from '../settings/SettingsContext';
 
 /** Game screen: HUD (pause, score, next piece), the jar, and pause / game over panels. */
 export default function GameScreen() {
-  const { themeId, darkMode, best, ui, submitScore } = useSettings();
+  const { themeId, darkMode, best, ui, finishGame } = useSettings();
   const theme = THEMES[themeId];
   const scene = sceneFor(theme, darkMode);
 
@@ -20,14 +22,15 @@ export default function GameScreen() {
   const [score, setScore] = useState(0);
   const [state, setState] = useState<GameState>('playing');
   const [newBest, setNewBest] = useState(false);
+  const [reward, setReward] = useState<Reward | null>(null);
   const [comboText, setComboText] = useState('');
   const [comboOpacity] = useState(() => new Animated.Value(0));
 
-  // Latest submitScore without re-subscribing to the engine.
-  const submitRef = useRef(submitScore);
+  // Latest finishGame without re-subscribing to the engine.
+  const finishRef = useRef(finishGame);
   useEffect(() => {
-    submitRef.current = submitScore;
-  }, [submitScore]);
+    finishRef.current = finishGame;
+  }, [finishGame]);
 
   useEffect(
     () =>
@@ -52,13 +55,18 @@ export default function GameScreen() {
             break;
           case 'state':
             setState(engine.state);
-            if (engine.state === 'over') setNewBest(submitRef.current(engine.score));
+            if (engine.state === 'over') {
+              const result = finishRef.current(engine.score, engine.highestTier);
+              setNewBest(result.newBest);
+              setReward(result.reward);
+            }
             break;
           case 'reset':
             setNextTier(engine.nextTier);
             setScore(0);
             setState('playing');
             setNewBest(false);
+            setReward(null);
             comboOpacity.setValue(0);
             break;
         }
@@ -158,6 +166,23 @@ export default function GameScreen() {
               Biggest: <Text style={{ color: ui.text, fontWeight: '700' }}>{theme.tiers[engine.highestTier].name}</Text>
             </Text>
           </View>
+          {reward && (
+            <View style={[styles.reward, { backgroundColor: ui.surfaceAlt, borderColor: ui.border }]}>
+              <View style={styles.rewardTotal}>
+                <CoinIcon size={24} />
+                <Text style={[styles.rewardValue, { color: ui.text }]}>+{reward.total}</Text>
+              </View>
+              <Text style={[styles.rewardLine, { color: ui.textDim }]}>
+                {[
+                  `Score ${reward.fromScore}`,
+                  reward.bigPiece > 0 && `Big piece +${reward.bigPiece}`,
+                  reward.record > 0 && `Record +${reward.record}`,
+                ]
+                  .filter(Boolean)
+                  .join('  ·  ')}
+              </Text>
+            </View>
+          )}
         </Overlay>
       )}
     </SafeAreaView>
@@ -196,5 +221,9 @@ const styles = StyleSheet.create({
   finalScore: { fontSize: 48, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] },
   newBest: { fontSize: 18, fontWeight: '800', textAlign: 'center' },
   overLine: { fontSize: 16, textAlign: 'center' },
+  reward: { borderRadius: 14, borderWidth: 1, paddingVertical: 10, alignItems: 'center', gap: 2, marginBottom: 4 },
+  rewardTotal: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rewardValue: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rewardLine: { fontSize: 13 },
   biggest: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 6 },
 });
