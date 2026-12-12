@@ -13,7 +13,11 @@ function RootStack() {
           contentStyle: { backgroundColor: ui.background },
           animation: 'fade',
         }}
-      />
+      >
+        <Stack.Screen name="index" />
+        {/* Menu slides up over the game, which stays paused underneath. */}
+        <Stack.Screen name="menu" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      </Stack>
     </>
   );
 }

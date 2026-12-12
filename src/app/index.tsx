@@ -1,214 +1,290 @@
-import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CoinIcon, CoinPill } from '../components/Coin';
-import { PieceIcon, TierStrip } from '../components/PieceIcon';
-import { DAILY_BONUS, THEME_PRICES } from '../game/economy';
-import { sceneFor, THEME_LIST, THEMES, type Theme } from '../game/themes';
+import { CoinIcon } from '../components/Coin';
+import { GameCanvas } from '../components/GameCanvas';
+import { Overlay } from '../components/Overlay';
+import { PieceIcon } from '../components/PieceIcon';
+import type { Reward } from '../game/economy';
+import { GameEngine, type GameEvent, type GameState } from '../game/engine';
+import { feedback, preloadSounds } from '../game/feedback';
+import { sceneFor, THEMES } from '../game/themes';
 import { useSettings } from '../settings/SettingsContext';
 
-const HERO_TIERS = [0, 2, 4, 6, 8, 10];
-/** Three pieces shown on each theme card: small, medium, big. */
-const CARD_TIERS: [number, number][] = [
-  [1, 26],
-  [5, 36],
-  [10, 50],
-];
-
-/** Main menu: coins, play, daily bonus, theme shop, settings. */
-export default function MenuScreen() {
+/** Home screen = the game: HUD (pause, coins, menu, next piece), the jar, and pause / game over panels. */
+export default function GameScreen() {
   const s = useSettings();
-  const { ui, darkMode } = s;
-  const current = THEMES[s.themeId];
-  const onScene = darkMode ? '#FFFFFF' : '#1D1D24';
-  const unlockedCount = THEME_LIST.filter((t) => s.unlocked.includes(t.id)).length;
+  const { darkMode, best, ui } = s;
+  const theme = THEMES[s.themeId];
+  const scene = sceneFor(theme, darkMode);
 
-  const pickTheme = (t: Theme) => {
-    if (s.unlocked.includes(t.id)) {
-      s.update({ themeId: t.id });
-      return;
+  const [engine] = useState(() => new GameEngine());
+  const [nextTier, setNextTier] = useState(engine.nextTier);
+  const [score, setScore] = useState(0);
+  const [state, setState] = useState<GameState>('playing');
+  const [newBest, setNewBest] = useState(false);
+  const [reward, setReward] = useState<Reward | null>(null);
+  const [comboText, setComboText] = useState('');
+  const [comboOpacity] = useState(() => new Animated.Value(0));
+
+  // Latest store functions without re-subscribing to the engine.
+  const store = useRef(s);
+  useEffect(() => {
+    store.current = s;
+  }, [s]);
+
+  useEffect(() => preloadSounds(), []);
+
+  useEffect(
+    () =>
+      engine.subscribe((e: GameEvent) => {
+        switch (e.type) {
+          case 'next':
+            setNextTier(engine.nextTier);
+            break;
+          case 'drop':
+            store.current.recordPiece(e.tier);
+            feedback.drop();
+            break;
+          case 'merge':
+            setScore(engine.score);
+            store.current.recordMerge(e.tier, e.combo);
+            feedback.merge(e.tier);
+            if (e.combo >= 2) {
+              setComboText(`Combo ×${e.combo}  +${e.points}`);
+              comboOpacity.stopAnimation();
+              comboOpacity.setValue(1);
+              Animated.timing(comboOpacity, {
+                toValue: 0,
+                duration: 900,
+                delay: 300,
+                useNativeDriver: true,
+              }).start();
+            }
+            break;
+          case 'state':
+            setState(engine.state);
+            if (engine.state === 'over') {
+              const result = store.current.finishGame(engine.score, engine.highestTier);
+              setNewBest(result.newBest);
+              setReward(result.reward);
+              feedback.gameOver();
+              if (result.reward.total > 0) setTimeout(() => feedback.coins(), 900);
+            }
+            break;
+          case 'reset':
+            setNextTier(engine.nextTier);
+            setScore(0);
+            setState('playing');
+            setNewBest(false);
+            setReward(null);
+            comboOpacity.setValue(0);
+            break;
+        }
+      }),
+    [engine, comboOpacity],
+  );
+
+  // Opening the menu pauses the game; coming back resumes it (only if the menu button paused it).
+  const pausedForMenu = useRef(false);
+  const openMenu = (pause: boolean) => {
+    if (pause && engine.state === 'playing') {
+      engine.pause();
+      pausedForMenu.current = true;
     }
-    const price = THEME_PRICES[t.id];
-    if (s.coins < price) {
-      Alert.alert(`${t.label} is locked`, `You need ${price - s.coins} more coins. Play games to earn them!`);
-      return;
-    }
-    Alert.alert(`Unlock ${t.label}?`, `This costs ${price} coins. You have ${s.coins}.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Unlock', onPress: () => s.buyTheme(t.id) },
-    ]);
+    feedback.tap();
+    router.push('/menu');
   };
+  useFocusEffect(
+    useCallback(() => {
+      if (pausedForMenu.current) {
+        pausedForMenu.current = false;
+        engine.resume();
+      }
+    }, [engine]),
+  );
+
+  // Pause automatically when the app goes to the background.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') engine.pause();
+    });
+    return () => sub.remove();
+  }, [engine]);
+
+  // Android back button: open the pause menu instead of leaving the game.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (engine.state === 'playing') {
+        engine.pause();
+        return true;
+      }
+      if (engine.state === 'paused') {
+        engine.resume();
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [engine]);
+
+  const textOnScene = darkMode ? '#FFFFFF' : '#1D1D24';
+  const dimOnScene = darkMode ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)';
+  const shownBest = Math.max(best, score);
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: ui.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: ui.text }]}>Merge Drop</Text>
-          <CoinPill amount={s.coins} ui={ui} />
+    <SafeAreaView style={[styles.screen, { backgroundColor: scene.background }]}>
+      <View style={styles.hud}>
+        <Pressable
+          onPress={() => engine.pause()}
+          hitSlop={10}
+          style={[styles.button, { backgroundColor: ui.surface, borderColor: ui.border }]}
+        >
+          <Text style={[styles.buttonText, { color: ui.text }]}>❚❚</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => openMenu(true)}
+          hitSlop={10}
+          style={[styles.button, { backgroundColor: ui.surface, borderColor: ui.border }]}
+        >
+          <Text style={[styles.buttonText, { color: ui.text }]}>☰</Text>
+          {s.claimable > 0 && (
+            <View style={[styles.dot, { backgroundColor: ui.accent }]}>
+              <Text style={[styles.dotText, { color: ui.onAccent }]}>{s.claimable}</Text>
+            </View>
+          )}
+        </Pressable>
+
+        <View style={styles.bestBox}>
+          <Text style={[styles.bestLabel, { color: dimOnScene }]}>BEST</Text>
+          <Text style={[styles.bestValue, { color: textOnScene }]}>{shownBest}</Text>
         </View>
 
-        {/* Current theme + Play */}
-        <View style={[styles.hero, { backgroundColor: sceneFor(current, darkMode).container, borderColor: ui.border }]}>
-          <Text style={[styles.heroLabel, { color: onScene, opacity: 0.65 }]}>CURRENT THEME</Text>
-          <Text style={[styles.heroTitle, { color: onScene }]}>{current.label}</Text>
-          <View style={styles.heroStrip}>
-            <TierStrip tiers={HERO_TIERS} theme={current} height={48} />
-          </View>
-          <Pressable
-            onPress={() => router.push('/game')}
-            style={({ pressed }) => [styles.play, { backgroundColor: ui.accent, transform: [{ scale: pressed ? 0.97 : 1 }] }]}
-          >
-            <Text style={[styles.playText, { color: ui.onAccent }]}>▶  Play</Text>
-          </Pressable>
-          <Text style={[styles.best, { color: onScene, opacity: 0.75 }]}>
-            {s.best > 0 ? `Best score  ${s.best}` : 'Drop pieces. Match two to make a bigger one.'}
-          </Text>
+        <View style={[styles.next, { backgroundColor: ui.surface, borderColor: ui.border }]}>
+          <Text style={[styles.nextLabel, { color: ui.textDim }]}>NEXT</Text>
+          <PieceIcon tier={nextTier} theme={theme} size={36} />
         </View>
+      </View>
 
-        {/* Daily bonus */}
-        <View style={[styles.daily, { backgroundColor: ui.surface, borderColor: ui.border }]}>
-          <CoinIcon size={30} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.dailyTitle, { color: ui.text }]}>Daily bonus</Text>
-            <Text style={[styles.dailyText, { color: ui.textDim }]}>
-              {s.dailyAvailable ? `+${DAILY_BONUS} coins waiting for you` : 'Claimed. Come back tomorrow!'}
+      <View style={styles.scoreRow}>
+        <View style={styles.coins}>
+          <CoinIcon size={16} />
+          <Text style={[styles.coinsText, { color: dimOnScene }]}>{s.coins}</Text>
+        </View>
+        <Text style={[styles.score, { color: textOnScene }]}>{score}</Text>
+        <Animated.Text style={[styles.combo, { color: ui.accent, opacity: comboOpacity }]}>
+          {comboText}
+        </Animated.Text>
+      </View>
+
+      <GameCanvas theme={theme} scene={scene} engine={engine} />
+
+      {state === 'paused' && (
+        <Overlay
+          title="Paused"
+          ui={ui}
+          buttons={[
+            { label: 'Resume', onPress: () => engine.resume(), primary: true },
+            { label: 'Restart', onPress: () => engine.reset() },
+            { label: 'Menu', onPress: () => openMenu(false) },
+          ]}
+        />
+      )}
+
+      {state === 'over' && (
+        <Overlay
+          title="Game over"
+          ui={ui}
+          buttons={[
+            { label: 'Play again', onPress: () => engine.reset(), primary: true },
+            { label: 'Menu', onPress: () => openMenu(false) },
+          ]}
+        >
+          <Text style={[styles.finalScore, { color: ui.text }]}>{score}</Text>
+          {newBest ? (
+            <Text style={[styles.newBest, { color: ui.accent }]}>New best score!</Text>
+          ) : (
+            <Text style={[styles.overLine, { color: ui.textDim }]}>Best: {best}</Text>
+          )}
+          <View style={styles.biggest}>
+            <PieceIcon tier={engine.highestTier} theme={theme} size={44} />
+            <Text style={[styles.overLine, { color: ui.textDim }]}>
+              Biggest: <Text style={{ color: ui.text, fontWeight: '700' }}>{theme.tiers[engine.highestTier].name}</Text>
             </Text>
           </View>
-          {s.dailyAvailable && (
-            <Pressable
-              onPress={() => s.claimDaily()}
-              style={({ pressed }) => [styles.claim, { backgroundColor: ui.accent, opacity: pressed ? 0.8 : 1 }]}
-            >
-              <Text style={[styles.claimText, { color: ui.onAccent }]}>Claim</Text>
-            </Pressable>
+          {reward && (
+            <View style={[styles.reward, { backgroundColor: ui.surfaceAlt, borderColor: ui.border }]}>
+              <View style={styles.rewardTotal}>
+                <CoinIcon size={24} />
+                <Text style={[styles.rewardValue, { color: ui.text }]}>+{reward.total}</Text>
+              </View>
+              <Text style={[styles.rewardLine, { color: ui.textDim }]}>
+                {[
+                  `Score ${reward.fromScore}`,
+                  reward.bigPiece > 0 && `Big piece +${reward.bigPiece}`,
+                  reward.record > 0 && `Record +${reward.record}`,
+                ]
+                  .filter(Boolean)
+                  .join('  ·  ')}
+              </Text>
+            </View>
           )}
-        </View>
-
-        {/* Theme shop */}
-        <View style={styles.sectionRow}>
-          <Text style={[styles.section, { color: ui.textDim }]}>THEMES</Text>
-          <Text style={[styles.section, { color: ui.textDim }]}>
-            {unlockedCount}/{THEME_LIST.length} unlocked
-          </Text>
-        </View>
-        <View style={styles.grid}>
-          {THEME_LIST.map((t) => {
-            const owned = s.unlocked.includes(t.id);
-            const active = t.id === s.themeId;
-            const price = THEME_PRICES[t.id];
-            const affordable = s.coins >= price;
-            return (
-              <Pressable
-                key={t.id}
-                onPress={() => pickTheme(t)}
-                style={({ pressed }) => [
-                  styles.card,
-                  {
-                    backgroundColor: sceneFor(t, darkMode).container,
-                    borderColor: active ? ui.accent : ui.border,
-                    borderWidth: active ? 3 : 1,
-                    transform: [{ scale: pressed ? 0.97 : 1 }],
-                  },
-                ]}
-              >
-                <View style={[styles.cardPieces, !owned && { opacity: 0.45 }]}>
-                  {CARD_TIERS.map(([tier, size]) => (
-                    <PieceIcon key={tier} tier={tier} theme={t} size={size} />
-                  ))}
-                </View>
-                <Text style={[styles.cardTitle, { color: onScene }]}>{t.label}</Text>
-                {active ? (
-                  <Text style={[styles.badge, { color: ui.accent }]}>✓ Selected</Text>
-                ) : owned ? (
-                  <Text style={[styles.badge, { color: onScene, opacity: 0.6 }]}>Tap to use</Text>
-                ) : (
-                  <View style={[styles.price, { backgroundColor: affordable ? ui.accent : 'rgba(0,0,0,0.35)' }]}>
-                    <Text style={styles.lock}>🔒</Text>
-                    <CoinIcon size={16} />
-                    <Text style={[styles.priceText, { color: affordable ? ui.onAccent : '#FFFFFF' }]}>{price}</Text>
-                  </View>
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-        <Text style={[styles.hint, { color: ui.textDim }]}>
-          Earn coins every game: 1 per 40 points, plus bonuses for big pieces and new records.
-        </Text>
-
-        {/* Settings */}
-        <Text style={[styles.section, styles.sectionAlone, { color: ui.textDim }]}>SETTINGS</Text>
-        <View style={[styles.row, { backgroundColor: ui.surface, borderColor: ui.border }]}>
-          <Text style={[styles.rowText, { color: ui.text }]}>Dark mode</Text>
-          <Switch value={darkMode} onValueChange={(v) => s.update({ darkMode: v })} />
-        </View>
-
-        <Text style={[styles.credit, { color: ui.textDim }]}>
-          Emoji graphics: Twemoji by Twitter, Inc and contributors, licensed CC-BY 4.0
-        </Text>
-      </ScrollView>
+        </Overlay>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: 18, paddingBottom: 40 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  title: { fontSize: 30, fontWeight: '900' },
-
-  hero: { marginTop: 18, borderRadius: 24, borderWidth: 1, padding: 18, alignItems: 'center' },
-  heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
-  heroTitle: { fontSize: 28, fontWeight: '900', marginTop: 2 },
-  heroStrip: { marginVertical: 14 },
-  play: { alignSelf: 'stretch', paddingVertical: 16, borderRadius: 18, alignItems: 'center' },
-  playText: { fontSize: 22, fontWeight: '900' },
-  best: { fontSize: 15, fontWeight: '600', marginTop: 12, textAlign: 'center' },
-
-  daily: {
-    marginTop: 14,
+  hud: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 18,
-    borderWidth: 1,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingTop: 6,
+    paddingBottom: 4,
   },
-  dailyTitle: { fontSize: 16, fontWeight: '800' },
-  dailyText: { fontSize: 13, marginTop: 2 },
-  claim: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 12 },
-  claimText: { fontSize: 15, fontWeight: '800' },
-
-  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 26, marginBottom: 10 },
-  section: { fontSize: 13, fontWeight: '700', letterSpacing: 1.2 },
-  sectionAlone: { marginTop: 26, marginBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  card: { width: '48.5%', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 12, alignItems: 'center' },
-  cardPieces: { flexDirection: 'row', alignItems: 'flex-end', height: 54, gap: 2 },
-  cardTitle: { fontSize: 17, fontWeight: '800', marginTop: 8 },
-  badge: { fontSize: 13, fontWeight: '800', marginTop: 6, height: 26, lineHeight: 26 },
-  price: {
-    marginTop: 6,
-    height: 26,
-    flexDirection: 'row',
+  button: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1 },
+  buttonText: { fontSize: 15, fontWeight: '700' },
+  dot: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    borderRadius: 999,
+    justifyContent: 'center',
   },
-  lock: { fontSize: 12 },
-  priceText: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  hint: { fontSize: 13, textAlign: 'center', marginTop: 12 },
-
-  row: {
+  dotText: { fontSize: 11, fontWeight: '900' },
+  bestBox: { flex: 1, alignItems: 'center' },
+  bestLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  bestValue: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  next: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    gap: 8,
+    paddingVertical: 4,
+    paddingLeft: 12,
+    paddingRight: 6,
     borderRadius: 14,
     borderWidth: 1,
   },
-  rowText: { fontSize: 16, fontWeight: '600' },
-  credit: { fontSize: 11, textAlign: 'center', marginTop: 24 },
+  nextLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+  scoreRow: { alignItems: 'center', height: 62 },
+  coins: { position: 'absolute', left: 16, top: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  coinsText: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  score: { fontSize: 34, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  combo: { fontSize: 15, fontWeight: '800' },
+  finalScore: { fontSize: 48, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] },
+  newBest: { fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  overLine: { fontSize: 16, textAlign: 'center' },
+  reward: { borderRadius: 14, borderWidth: 1, paddingVertical: 10, alignItems: 'center', gap: 2, marginBottom: 4 },
+  rewardTotal: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rewardValue: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rewardLine: { fontSize: 13 },
+  biggest: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 6 },
 });

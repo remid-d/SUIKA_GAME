@@ -33,6 +33,7 @@ export type Burst = { x: number; y: number; r: number; tier: number; age: number
 export type GameEvent =
   | { type: 'next' } // nextTier changed
   | { type: 'merge'; tier: number; combo: number; points: number }
+  | { type: 'drop'; tier: number }
   | { type: 'state' } // playing / paused / over changed
   | { type: 'reset' };
 
@@ -145,11 +146,13 @@ export class GameEngine {
   /** Drop the held piece. Returns false if nothing is in hand (cooldown). */
   release(): boolean {
     if (this.state !== 'playing' || this.heldTier === null) return false;
-    this.spawn(this.aimX, WORLD.dropY, this.heldTier);
+    const dropped = this.heldTier;
+    this.spawn(this.aimX, WORLD.dropY, dropped);
     this.heldTier = null;
     this.pendingTier = this.nextTier;
     this.nextTier = randomDropTier();
     this.cooldownLeft = DROP_COOLDOWN_MS;
+    this.emit({ type: 'drop', tier: dropped });
     this.emit({ type: 'next' });
     return true;
   }
