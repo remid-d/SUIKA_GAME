@@ -12,7 +12,7 @@ import { EFFECTS, WORLD } from './config';
 import { drawDecor } from './decor';
 import { emojiFor } from './emoji';
 import type { Burst, HeldPiece, Piece } from './engine';
-import { PIECE_IMAGE_PAD, pieceImage } from './pieceImages';
+import { piecePicture } from './pieceImages';
 import type { Scene, Theme } from './themes';
 
 /** How the world maps onto the canvas: world point (x, y) → (offsetX + x*scale, offsetY + y*scale). */
@@ -100,16 +100,16 @@ const UNIT_RRECT = Skia.RRectXY(Skia.XYWHRect(-1, -1, 2, 2), 1, 1);
  * then outline and a fixed shine (the light doesn't rotate).
  */
 function drawPiece(c: SkCanvas, tier: number, x: number, y: number, r: number, angle: number, theme: Theme) {
-  const picture = pieceImage(theme.id, tier);
+  const picture = piecePicture(theme.id, tier);
   if (picture) {
     // A picture has its own outline and shading: draw it as is, rolling with the piece.
-    const h = r * PIECE_IMAGE_PAD;
+    const h = r * picture.pad;
     c.save();
     c.translate(x, y);
     c.rotate(angle * RAD_TO_DEG, 0, 0);
     c.drawImageRectOptions(
-      picture,
-      Skia.XYWHRect(0, 0, picture.width(), picture.height()),
+      picture.image,
+      Skia.XYWHRect(0, 0, picture.image.width(), picture.image.height()),
       Skia.XYWHRect(-h, -h, 2 * h, 2 * h),
       FilterMode.Linear,
       MipmapMode.Linear,
@@ -209,7 +209,7 @@ export function drawFrame(state: FrameState, theme: Theme, scene: Scene, layout:
 }
 
 /** Pictures stick out past the piece circle (leaves, stems): shrink them to fit a preview box. */
-const fitScale = (theme: Theme, tier: number) => (pieceImage(theme.id, tier) ? 1 / PIECE_IMAGE_PAD : 1);
+const fitScale = (theme: Theme, tier: number) => 1 / (piecePicture(theme.id, tier)?.pad ?? 1);
 
 /** A single piece centered in a size×size square (for the "Next" preview and menus). */
 export function pieceIconPicture(tier: number, theme: Theme, size: number): SkPicture {

@@ -1,8 +1,9 @@
-// Pictures used for pieces instead of the code-drawn style (currently: the Fruits theme).
+// Pictures used for pieces instead of the code-drawn style (Fruits and Sports themes).
 //
-// Each PNG is square and transparent, with the fruit's body circle centered and
-// spanning 1 / PIECE_IMAGE_PAD of the image width: the extra room keeps leaves,
-// stems and crowns, which may stick out a little past the piece's physics circle.
+// Each PNG is square and transparent, with the subject's body circle centered.
+// `pad` is the image half-size in piece radii: 1 means the picture is exactly the
+// piece's circle (round balls); more leaves room for leaves, stems and crowns,
+// which then stick out a little past the physics circle.
 // To change a picture, replace its PNG (same name, same framing) and reload.
 
 import { Skia, type SkImage } from '@shopify/react-native-skia';
@@ -10,49 +11,71 @@ import { useSyncExternalStore } from 'react';
 import { Image } from 'react-native';
 import type { ThemeId } from './themes';
 
-/** Image half-size in piece radii (1 = the image fits the piece's circle exactly). */
-export const PIECE_IMAGE_PAD = 1.35;
+type PictureSet = { pad: number; sources: number[] };
 
-const SOURCES: Partial<Record<ThemeId, number[]>> = {
-  fruits: [
-    require('../../assets/pieces/fruits/01-blueberry.png'),
-    require('../../assets/pieces/fruits/02-raspberry.png'),
-    require('../../assets/pieces/fruits/03-lime.png'),
-    require('../../assets/pieces/fruits/04-kiwi.png'),
-    require('../../assets/pieces/fruits/05-lemon.png'),
-    require('../../assets/pieces/fruits/06-plum.png'),
-    require('../../assets/pieces/fruits/07-orange.png'),
-    require('../../assets/pieces/fruits/08-pomegranate.png'),
-    require('../../assets/pieces/fruits/09-grapefruit.png'),
-    require('../../assets/pieces/fruits/10-coconut.png'),
-    require('../../assets/pieces/fruits/11-pumpkin.png'),
-  ],
+const SETS: Partial<Record<ThemeId, PictureSet>> = {
+  fruits: {
+    pad: 1.46, // the plum's leaf is the farthest part
+    sources: [
+      require('../../assets/pieces/fruits/01-blueberry.png'),
+      require('../../assets/pieces/fruits/02-raspberry.png'),
+      require('../../assets/pieces/fruits/03-lime.png'),
+      require('../../assets/pieces/fruits/04-kiwi.png'),
+      require('../../assets/pieces/fruits/05-lemon.png'),
+      require('../../assets/pieces/fruits/06-plum.png'),
+      require('../../assets/pieces/fruits/07-orange.png'),
+      require('../../assets/pieces/fruits/08-pomegranate.png'),
+      require('../../assets/pieces/fruits/09-grapefruit.png'),
+      require('../../assets/pieces/fruits/10-coconut.png'),
+      require('../../assets/pieces/fruits/11-pumpkin.png'),
+    ],
+  },
+  sports: {
+    pad: 1,
+    sources: [
+      require('../../assets/pieces/sports/01-ping-pong.png'),
+      require('../../assets/pieces/sports/02-golf.png'),
+      require('../../assets/pieces/sports/03-pool.png'),
+      require('../../assets/pieces/sports/04-tennis.png'),
+      require('../../assets/pieces/sports/05-baseball.png'),
+      require('../../assets/pieces/sports/06-softball.png'),
+      require('../../assets/pieces/sports/07-volleyball.png'),
+      require('../../assets/pieces/sports/08-soccer.png'),
+      require('../../assets/pieces/sports/09-basketball.png'),
+      require('../../assets/pieces/sports/10-beach.png'),
+      require('../../assets/pieces/sports/11-exercise.png'),
+    ],
+  },
 };
 
-const images: Partial<Record<ThemeId, (SkImage | null)[]>> = {};
+export type PiecePicture = { image: SkImage; pad: number };
+
+const pictures: Partial<Record<ThemeId, (PiecePicture | null)[]>> = {};
 let version = 0;
 const listeners = new Set<() => void>();
 
 // Start decoding at launch. Until a picture is ready, its piece is drawn in code.
-for (const [id, list] of Object.entries(SOURCES) as [ThemeId, number[]][]) {
-  const loaded: (SkImage | null)[] = list.map(() => null);
-  images[id] = loaded;
-  list.forEach((source, tier) => {
+for (const [id, set] of Object.entries(SETS) as [ThemeId, PictureSet][]) {
+  const loaded: (PiecePicture | null)[] = set.sources.map(() => null);
+  pictures[id] = loaded;
+  set.sources.forEach((source, tier) => {
     const uri = Image.resolveAssetSource(source)?.uri;
     if (!uri) return;
     Skia.Data.fromURI(uri)
       .then((data) => {
-        loaded[tier] = Skia.Image.MakeImageFromEncoded(data);
+        const image = Skia.Image.MakeImageFromEncoded(data);
+        if (!image) return;
+        loaded[tier] = { image, pad: set.pad };
         version++;
         listeners.forEach((l) => l());
       })
-      .catch((e) => console.warn(`Piece image ${id}/${tier} failed to load`, e));
+      .catch((e) => console.warn(`Piece picture ${id}/${tier} failed to load`, e));
   });
 }
 
 /** The picture for a piece, or null to draw it in code. */
-export function pieceImage(theme: ThemeId, tier: number): SkImage | null {
-  return images[theme]?.[tier] ?? null;
+export function piecePicture(theme: ThemeId, tier: number): PiecePicture | null {
+  return pictures[theme]?.[tier] ?? null;
 }
 
 const subscribe = (l: () => void) => {
