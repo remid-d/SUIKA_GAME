@@ -1,7 +1,7 @@
 // Each theme is pure data: 11 tiers (smallest → largest) plus scene colors
 // for dark and light mode. Gameplay is identical across themes.
 
-export type ThemeId = 'space' | 'ocean' | 'gems' | 'animals' | 'sports' | 'fruits';
+export type ThemeId = 'space' | 'ocean' | 'gems' | 'animals' | 'sports' | 'fruits' | 'monkeys';
 
 export type TierStyle = { name: string; color: string };
 
@@ -129,6 +129,24 @@ export const THEMES: Record<ThemeId, Theme> = {
       t('Grapefruit', '#F2B24C'),
       t('Coconut', '#7A5230'),
       t('Pumpkin', '#F07A1A'),
+    ],
+  },
+  monkeys: {
+    id: 'monkeys',
+    label: 'Monkeys',
+    scenes: { dark: s('#132A17', '#1C3D21', '#8BC34A'), light: s('#EEF7DC', '#DCEFC0', '#5E8F2E') },
+    tiers: [
+      t('Marmoset', '#C9B08F'),
+      t('Tamarin', '#D2602F'),
+      t('Squirrel Monkey', '#E3C04A'),
+      t('Lemur', '#D9B48A'),
+      t('Capuchin', '#9C7650'),
+      t('Macaque', '#B08A5E'),
+      t('Gibbon', '#6E655B'),
+      t('Mandrill', '#3F6E9E'),
+      t('Chimpanzee', '#4A3528'),
+      t('Orangutan', '#D9622A'),
+      t('Gorilla', '#2E2E33'),
     ],
   },
 };

@@ -23,6 +23,8 @@ const EMOJI: Record<ThemeId, EmojiSpec[]> = {
   sports: [null, null, e('1f3b1', true), e('1f3be', true), e('26be', true), e('1f94e', true), e('1f3d0', true), e('26bd', true), e('1f3c0', true), null, null],
   // Fruits are all drawn in code (decor.ts).
   fruits: [null, null, null, null, null, null, null, null, null, null, null],
+  // Monkeys are pictures only (pieceImages.ts); plain discs while they load.
+  monkeys: [null, null, null, null, null, null, null, null, null, null, null],
 };
 
 export type PieceEmoji = { image: SkImage; round: boolean };

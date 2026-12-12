@@ -110,6 +110,22 @@ const SETS: Partial<Record<ThemeId, PictureSet>> = {
       require('../../assets/pieces/gems/11-diamond.png'),
     ],
   },
+  monkeys: {
+    pad: 1.06, // ears stick out a little
+    sources: [
+      require('../../assets/pieces/monkeys/01-marmoset.png'),
+      require('../../assets/pieces/monkeys/02-tamarin.png'),
+      require('../../assets/pieces/monkeys/03-squirrel-monkey.png'),
+      require('../../assets/pieces/monkeys/04-lemur.png'),
+      require('../../assets/pieces/monkeys/05-capuchin.png'),
+      require('../../assets/pieces/monkeys/06-macaque.png'),
+      require('../../assets/pieces/monkeys/07-gibbon.png'),
+      require('../../assets/pieces/monkeys/08-mandrill.png'),
+      require('../../assets/pieces/monkeys/09-chimpanzee.png'),
+      require('../../assets/pieces/monkeys/10-orangutan.png'),
+      require('../../assets/pieces/monkeys/11-gorilla.png'),
+    ],
+  },
 };
 
 export type PiecePicture = { image: SkImage; pad: number };

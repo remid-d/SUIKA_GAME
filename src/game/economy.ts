@@ -11,6 +11,7 @@ export const THEME_PRICES: Record<ThemeId, number> = {
   animals: 300,
   sports: 500,
   gems: 800,
+  monkeys: 1200,
 };
 
 /** Coins given once a day from the menu. */
