@@ -14,6 +14,21 @@ export const THEME_PRICES: Record<ThemeId, number> = {
   monkeys: 1200,
 };
 
+/**
+ * Secret codes (Settings: tap the credits line 5 times). Each one gives coins and can be
+ * used again. Case and spaces are ignored.
+ */
+export const CHEAT_CODES: Record<string, number> = {
+  GOLDRUSH: 1000,
+  JACKPOT: 10000,
+  MONKEYBUSINESS: 100000,
+};
+
+/** Coins for a secret code, or 0 if the code is unknown. */
+export function cheatReward(code: string): number {
+  return CHEAT_CODES[code.toUpperCase().replace(/s+/g, '')] ?? 0;
+}
+
 /** Coins given once a day from the menu. */
 export const DAILY_BONUS = 25;
 

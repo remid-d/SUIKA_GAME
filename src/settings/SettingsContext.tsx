@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DAILY_BONUS, gameReward, THEME_PRICES, today, type Reward } from '../game/economy';
+import { cheatReward, DAILY_BONUS, gameReward, THEME_PRICES, today, type Reward } from '../game/economy';
 import { setFeedbackOptions } from '../game/feedback';
 import {
   achievementLadder,
@@ -65,6 +65,8 @@ type Ctx = Settings &
     dailyAvailable: boolean;
     /** Gives the daily bonus if not taken today. Returns the coins given. */
     claimDaily: () => number;
+    /** Applies a secret code. Returns the coins given (0 for an unknown code). */
+    redeemCode: (code: string) => number;
     /** Pays a finished, unclaimed mission. Returns the coins given (0 if not claimable). */
     claimMission: (id: string) => number;
     /** Number of missions done but not yet claimed (for a badge). */
@@ -251,6 +253,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         return true;
       },
       dailyAvailable: p.lastDaily !== today(),
+      redeemCode: (code) => {
+        const coins = cheatReward(code);
+        if (coins > 0) mutate((q) => ({ ...q, coins: q.coins + coins }));
+        return coins;
+      },
       claimDaily: () => {
         if (p.lastDaily === today()) return 0;
         mutate((q) => ({ ...q, coins: q.coins + DAILY_BONUS, lastDaily: today() }));
