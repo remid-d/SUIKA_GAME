@@ -156,8 +156,8 @@ export default function GameScreen() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: scene.background }]}>
       <View style={styles.hud}>
-        <Chunky small color={CANDY.yellow} onPress={() => engine.pause()} style={styles.pauseButton}>
-          <ButtonLabel size={18}>II</ButtonLabel>
+        <Chunky small color={CANDY.yellow} onPress={() => engine.pause()} faceStyle={styles.pauseFace}>
+          <ButtonLabel size={24}>II</ButtonLabel>
           {s.claimable > 0 && (
             <Wiggle style={styles.dot}>
               <T font="display" size={11} color="#FFFFFF" style={{ marginTop: 2 }}>
@@ -169,10 +169,10 @@ export default function GameScreen() {
 
         <Bump trigger={shownBest} amount={0.12}>
           <Sticker color={CANDY.blue} style={styles.best} tilt={-2}>
-            <T font="display" size={11} style={styles.smallLabel}>
+            <T font="display" size={13} style={styles.smallLabel}>
               BEST
             </T>
-            <T font="display" size={17}>
+            <T font="display" size={22}>
               {shownBest}
             </T>
           </Sticker>
@@ -328,6 +328,9 @@ export default function GameScreen() {
   );
 }
 
+/** Outer height of the top bar items (50 px preview + padding + sticker borders). */
+const HUD_HEIGHT = 64;
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   hud: {
@@ -338,7 +341,8 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 4,
   },
-  pauseButton: { minWidth: 52 },
+  // Pause, Best and Next share one height: the Next sticker with its 50 px preview.
+  pauseFace: { height: HUD_HEIGHT, minWidth: HUD_HEIGHT, paddingVertical: 0 },
   dot: {
     position: 'absolute',
     top: -9,
@@ -354,16 +358,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   best: {
-    paddingVertical: 3,
-    paddingHorizontal: 12,
+    height: HUD_HEIGHT,
+    paddingHorizontal: 14,
     alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: 14,
   },
   next: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 2,
+    height: HUD_HEIGHT,
     paddingLeft: 10,
     paddingRight: 4,
     borderRadius: 16,

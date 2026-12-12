@@ -141,6 +141,7 @@ export function Chunky({
   small = false,
   disabled = false,
   forgiving = false,
+  faceStyle,
 }: {
   color: string;
   onPress: () => void;
@@ -154,6 +155,8 @@ export function Chunky({
    * start of the animation, so without this a tap during it can be dropped.
    */
   forgiving?: boolean;
+  /** Extra style for the colored face (e.g. a fixed size). */
+  faceStyle?: StyleProp<ViewStyle>;
 }) {
   const depth = small ? 3 : 5;
   return (
@@ -180,6 +183,7 @@ export function Chunky({
               marginTop: pressed ? depth : 0,
               opacity: disabled ? 0.5 : 1,
             },
+            faceStyle,
           ]}
         >
           {children}
