@@ -29,7 +29,7 @@ export function Overlay({
 }) {
   return (
     <View style={styles.backdrop}>
-      <PopIn from={0.5} style={styles.cardWrap}>
+      <PopIn touchable from={0.5} style={styles.cardWrap}>
         <Sticker color={PANEL} style={styles.card} tilt={-1.5}>
           <View style={styles.title}>
             <View style={[styles.titleBand, { backgroundColor: CANDY.yellow }]} />
@@ -37,7 +37,7 @@ export function Overlay({
           </View>
           {children}
           {buttons.map((b, i) => (
-            <PopIn key={b.label} delay={150 + i * 80} from={0.4}>
+            <PopIn touchable key={b.label} delay={60 + i * 60} from={0.4}>
               <Chunky color={b.color} onPress={b.onPress}>
                 <ButtonLabel size={22}>{b.label}</ButtonLabel>
                 {!!b.badge && (

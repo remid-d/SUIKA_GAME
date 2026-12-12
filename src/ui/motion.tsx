@@ -3,25 +3,38 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
 
-/** Springs in when mounted: grows from small with a bounce and fades in. */
+/**
+ * Springs in when mounted: grows from small with a bounce and fades in.
+ * Set `touchable` when it contains buttons: the animation then runs on the JS side so
+ * React Native always knows the real size and position of the buttons, and taps work
+ * while it plays (with the native driver, they are checked against the starting size).
+ */
 export function PopIn({
   children,
   delay = 0,
   from = 0.6,
+  touchable = false,
   style,
 }: {
   children: ReactNode;
   delay?: number;
   /** Starting scale. */
   from?: number;
+  touchable?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    const anim = Animated.spring(v, { toValue: 1, delay, friction: 5, tension: 140, useNativeDriver: true });
+    const anim = Animated.spring(v, {
+      toValue: 1,
+      delay,
+      friction: 5,
+      tension: 140,
+      useNativeDriver: !touchable,
+    });
     anim.start();
     return () => anim.stop();
-  }, [v, delay]);
+  }, [v, delay, touchable]);
   return (
     <Animated.View
       style={[
