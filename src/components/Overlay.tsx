@@ -29,9 +29,10 @@ export function Overlay({
 }) {
   const [skip, setSkip] = useState(false);
   return (
-    // A touch anywhere ends the pop-in at once, so buttons are full size and in place for the tap.
+    // A touch anywhere ends the pop-in at once, so buttons are full size and in place for the tap
+    // (the buttons are "forgiving": a tap during the animation is not lost).
     <View style={styles.backdrop} onTouchStart={() => setSkip(true)}>
-      <PopIn touchable finish={skip} from={0.5} style={styles.cardWrap}>
+      <PopIn finish={skip} from={0.5} style={styles.cardWrap}>
         <Sticker color={PANEL} style={styles.card} tilt={-1.5}>
           <View style={styles.title}>
             <View style={[styles.titleBand, { backgroundColor: CANDY.yellow }]} />
@@ -39,8 +40,8 @@ export function Overlay({
           </View>
           {children}
           {buttons.map((b, i) => (
-            <PopIn touchable finish={skip} key={b.label} delay={150 + i * 80} from={0.4}>
-              <Chunky color={b.color} onPress={b.onPress}>
+            <PopIn finish={skip} key={b.label} delay={150 + i * 80} from={0.4}>
+              <Chunky color={b.color} onPress={b.onPress} forgiving>
                 <ButtonLabel size={22}>{b.label}</ButtonLabel>
                 {!!b.badge && (
                   <Wiggle style={styles.badge}>

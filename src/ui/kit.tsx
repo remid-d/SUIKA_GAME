@@ -140,6 +140,7 @@ export function Chunky({
   style,
   small = false,
   disabled = false,
+  forgiving = false,
 }: {
   color: string;
   onPress: () => void;
@@ -147,12 +148,19 @@ export function Chunky({
   style?: StyleProp<ViewStyle>;
   small?: boolean;
   disabled?: boolean;
+  /**
+   * Keep the press even if the finger seems to leave the button. For buttons inside a
+   * pop-in animation: React Native checks the finger against the button's size at the
+   * start of the animation, so without this a tap during it can be dropped.
+   */
+  forgiving?: boolean;
 }) {
   const depth = small ? 3 : 5;
   return (
     <Pressable
       disabled={disabled}
       hitSlop={small ? 10 : 4}
+      pressRetentionOffset={forgiving ? 400 : undefined}
       onPress={() => {
         feedback.tap();
         onPress();

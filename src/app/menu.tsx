@@ -85,7 +85,7 @@ export default function MenuScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <PopIn touchable key={tab} from={0.92}>
+        <PopIn key={tab} from={0.92}>
           {tab === 'records' && <RecordsTab />}
           {tab === 'shop' && <ShopTab />}
           {tab === 'missions' && <MissionsTab />}
