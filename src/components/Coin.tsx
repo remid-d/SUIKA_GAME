@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import type { Palette } from '../ui/palette';
+import { FONTS, T } from '../ui/kit';
+import { CANDY, INK } from '../ui/palette';
 
 const GOLD = '#FFC83D';
 const GOLD_DARK = '#C98A12';
@@ -13,23 +14,25 @@ export function CoinIcon({ size = 18 }: { size?: number }) {
         height: size,
         borderRadius: size / 2,
         backgroundColor: GOLD,
-        borderWidth: Math.max(1.5, size * 0.1),
-        borderColor: GOLD_DARK,
+        borderWidth: Math.max(1.5, size * 0.11),
+        borderColor: INK,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ color: GOLD_DARK, fontSize: size * 0.55, fontWeight: '900', lineHeight: size * 0.7 }}>★</Text>
+      <Text style={{ color: GOLD_DARK, fontSize: size * 0.5, fontFamily: FONTS.display, lineHeight: size * 0.62 }}>★</Text>
     </View>
   );
 }
 
-/** Coin balance badge, e.g. in the menu header. */
-export function CoinPill({ amount, ui }: { amount: number; ui: Palette }) {
+/** Coin balance sticker, e.g. in the menu header. */
+export function CoinPill({ amount }: { amount: number }) {
   return (
-    <View style={[styles.pill, { backgroundColor: ui.surface, borderColor: ui.border }]}>
-      <CoinIcon size={20} />
-      <Text style={[styles.amount, { color: ui.text }]}>{amount}</Text>
+    <View style={styles.pill}>
+      <CoinIcon size={22} />
+      <T font="display" size={18} style={styles.amount}>
+        {amount}
+      </T>
     </View>
   );
 }
@@ -39,11 +42,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 6,
-    paddingLeft: 8,
+    paddingVertical: 4,
+    paddingLeft: 5,
     paddingRight: 12,
     borderRadius: 999,
-    borderWidth: 1,
+    borderWidth: 3,
+    borderBottomWidth: 5,
+    borderColor: INK,
+    backgroundColor: CANDY.yellow,
   },
-  amount: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  amount: { marginTop: 3 },
 });

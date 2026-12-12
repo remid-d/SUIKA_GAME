@@ -1,8 +1,10 @@
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { THEME_PRICES } from '../../game/economy';
 import { feedback } from '../../game/feedback';
 import { sceneFor, THEME_LIST, type Theme } from '../../game/themes';
 import { useSettings } from '../../settings/SettingsContext';
+import { Shout, Sticker, T } from '../../ui/kit';
+import { CANDY, INK } from '../../ui/palette';
 import { CoinIcon } from '../Coin';
 import { PieceIcon } from '../PieceIcon';
 
@@ -17,7 +19,6 @@ const CARD_TIERS: [number, number][] = [
 export function ShopTab() {
   const s = useSettings();
   const { ui, darkMode } = s;
-  const onScene = darkMode ? '#FFFFFF' : '#1D1D24';
   const owned = THEME_LIST.filter((t) => s.unlocked.includes(t.id)).length;
 
   const pick = (t: Theme) => {
@@ -45,69 +46,91 @@ export function ShopTab() {
   return (
     <View>
       <View style={styles.titleRow}>
-        <Text style={[styles.section, { color: ui.textDim }]}>THEMES</Text>
-        <Text style={[styles.section, { color: ui.textDim }]}>
-          {owned}/{THEME_LIST.length} unlocked
-        </Text>
+        <Shout size={22} color={ui.heading}>
+          Themes
+        </Shout>
+        <Shout size={22} color={CANDY.yellow}>
+          {owned}/{THEME_LIST.length}
+        </Shout>
       </View>
       <View style={styles.grid}>
-        {THEME_LIST.map((t) => {
+        {THEME_LIST.map((t, i) => {
           const isOwned = s.unlocked.includes(t.id);
           const active = t.id === s.themeId;
           const price = THEME_PRICES[t.id];
           const affordable = s.coins >= price;
+          const scene = sceneFor(t, darkMode);
           return (
-            <Pressable
-              key={t.id}
-              onPress={() => pick(t)}
-              style={({ pressed }) => [
-                styles.card,
-                {
-                  backgroundColor: sceneFor(t, darkMode).container,
-                  borderColor: active ? ui.accent : ui.border,
-                  borderWidth: active ? 3 : 1,
-                  transform: [{ scale: pressed ? 0.97 : 1 }],
-                },
-              ]}
-            >
-              <View style={[styles.pieces, !isOwned && { opacity: 0.45 }]}>
-                {CARD_TIERS.map(([tier, size]) => (
-                  <PieceIcon key={tier} tier={tier} theme={t} size={size} />
-                ))}
-              </View>
-              <Text style={[styles.cardTitle, { color: onScene }]}>{t.label}</Text>
-              {active ? (
-                <Text style={[styles.badge, { color: ui.accent }]}>✓ Selected</Text>
-              ) : isOwned ? (
-                <Text style={[styles.badge, { color: onScene, opacity: 0.6 }]}>Tap to use</Text>
-              ) : (
-                <View style={[styles.price, { backgroundColor: affordable ? ui.accent : 'rgba(0,0,0,0.35)' }]}>
-                  <Text style={styles.lock}>🔒</Text>
-                  <CoinIcon size={16} />
-                  <Text style={[styles.priceText, { color: affordable ? ui.onAccent : '#FFFFFF' }]}>{price}</Text>
-                </View>
+            <Pressable key={t.id} onPress={() => pick(t)} style={styles.cardWrap}>
+              {({ pressed }) => (
+                <Sticker
+                  color={scene.container}
+                  style={[
+                    styles.card,
+                    active && { borderColor: CANDY.yellow, borderWidth: 4, borderBottomWidth: 8 },
+                    { transform: [{ scale: pressed ? 0.96 : 1 }, { rotate: `${(i % 2 ? 1.5 : -1.5) * (pressed ? 0 : 1)}deg` }] },
+                  ]}
+                >
+                  <View style={[styles.pieces, !isOwned && { opacity: 0.4 }]}>
+                    {CARD_TIERS.map(([tier, size]) => (
+                      <PieceIcon key={tier} tier={tier} theme={t} size={size} />
+                    ))}
+                  </View>
+                  <Shout size={20} color={ui.heading} style={styles.cardTitle}>
+                    {t.label}
+                  </Shout>
+                  {active ? (
+                    <View style={[styles.tag, { backgroundColor: CANDY.yellow }]}>
+                      <T font="display" size={13} style={styles.tagText}>
+                        ✓ Playing
+                      </T>
+                    </View>
+                  ) : isOwned ? (
+                    <View style={[styles.tag, { backgroundColor: '#FFFFFF' }]}>
+                      <T font="display" size={13} style={styles.tagText}>
+                        Tap to use
+                      </T>
+                    </View>
+                  ) : (
+                    <View style={[styles.tag, { backgroundColor: affordable ? CANDY.green : ui.surfaceAlt }]}>
+                      <T size={12}>🔒</T>
+                      <CoinIcon size={16} />
+                      <T font="display" size={14} color={affordable ? INK : '#FFFFFF'} style={styles.tagText}>
+                        {price}
+                      </T>
+                    </View>
+                  )}
+                </Sticker>
               )}
             </Pressable>
           );
         })}
       </View>
-      <Text style={[styles.hint, { color: ui.textDim }]}>
-        Earn coins every game (1 per 40 points, bonuses for big pieces and records) and with missions.
-      </Text>
+      <T font="semi" size={13} color={ui.textDim} style={styles.hint}>
+        Earn coins every game (1 per 40 points, bonuses for big pieces and records) and with missions!
+      </T>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  section: { fontSize: 13, fontWeight: '700', letterSpacing: 1.2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  card: { width: '48.5%', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 12, alignItems: 'center' },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 },
+  cardWrap: { width: '48%' },
+  card: { paddingVertical: 12, paddingHorizontal: 10, alignItems: 'center' },
   pieces: { flexDirection: 'row', alignItems: 'flex-end', height: 54, gap: 2 },
-  cardTitle: { fontSize: 17, fontWeight: '800', marginTop: 8 },
-  badge: { fontSize: 13, fontWeight: '800', marginTop: 6, height: 26, lineHeight: 26 },
-  price: { marginTop: 6, height: 26, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 999 },
-  lock: { fontSize: 12 },
-  priceText: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  hint: { fontSize: 13, textAlign: 'center', marginTop: 14 },
+  cardTitle: { marginTop: 8 },
+  tag: {
+    marginTop: 6,
+    height: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: 2.5,
+    borderColor: INK,
+  },
+  tagText: { marginTop: 3 },
+  hint: { textAlign: 'center', marginTop: 16 },
 });

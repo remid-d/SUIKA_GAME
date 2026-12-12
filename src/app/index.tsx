@@ -1,6 +1,6 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, AppState, BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CoinIcon } from '../components/Coin';
 import { GameCanvas } from '../components/GameCanvas';
@@ -11,8 +11,11 @@ import { GameEngine, type GameEvent, type GameState } from '../game/engine';
 import { feedback, preloadSounds } from '../game/feedback';
 import { sceneFor, THEMES } from '../game/themes';
 import { useSettings } from '../settings/SettingsContext';
+import { ButtonLabel, Chunky, Shout, Sticker, T } from '../ui/kit';
+import { CANDY, INK } from '../ui/palette';
 
-/** Home screen = the game: HUD (pause, coins, menu, next piece), the jar, and pause / game over panels. */
+/** Home screen = the game: HUD (pause, best, next piece, score, coins), the jar, and pause / game over panels.
+ *  The menu is reached from the pause and game over panels only. */
 export default function GameScreen() {
   const s = useSettings();
   const { darkMode, best, ui } = s;
@@ -86,24 +89,7 @@ export default function GameScreen() {
     [engine, comboOpacity],
   );
 
-  // Opening the menu pauses the game; coming back resumes it (only if the menu button paused it).
-  const pausedForMenu = useRef(false);
-  const openMenu = (pause: boolean) => {
-    if (pause && engine.state === 'playing') {
-      engine.pause();
-      pausedForMenu.current = true;
-    }
-    feedback.tap();
-    router.push('/menu');
-  };
-  useFocusEffect(
-    useCallback(() => {
-      if (pausedForMenu.current) {
-        pausedForMenu.current = false;
-        engine.resume();
-      }
-    }, [engine]),
-  );
+  const openMenu = () => router.push('/menu');
 
   // Pause automatically when the app goes to the background.
   useEffect(() => {
@@ -129,97 +115,113 @@ export default function GameScreen() {
     return () => sub.remove();
   }, [engine]);
 
-  const textOnScene = darkMode ? '#FFFFFF' : '#1D1D24';
-  const dimOnScene = darkMode ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)';
   const shownBest = Math.max(best, score);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: scene.background }]}>
       <View style={styles.hud}>
-        <Pressable
-          onPress={() => engine.pause()}
-          hitSlop={10}
-          style={[styles.button, { backgroundColor: ui.surface, borderColor: ui.border }]}
-        >
-          <Text style={[styles.buttonText, { color: ui.text }]}>❚❚</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => openMenu(true)}
-          hitSlop={10}
-          style={[styles.button, { backgroundColor: ui.surface, borderColor: ui.border }]}
-        >
-          <Text style={[styles.buttonText, { color: ui.text }]}>☰</Text>
+        <Chunky small color={CANDY.yellow} onPress={() => engine.pause()} style={styles.pauseButton}>
+          <ButtonLabel size={18}>II</ButtonLabel>
           {s.claimable > 0 && (
-            <View style={[styles.dot, { backgroundColor: ui.accent }]}>
-              <Text style={[styles.dotText, { color: ui.onAccent }]}>{s.claimable}</Text>
+            <View style={styles.dot}>
+              <T font="display" size={11} color="#FFFFFF" style={{ marginTop: 2 }}>
+                {s.claimable}
+              </T>
             </View>
           )}
-        </Pressable>
+        </Chunky>
 
-        <View style={styles.bestBox}>
-          <Text style={[styles.bestLabel, { color: dimOnScene }]}>BEST</Text>
-          <Text style={[styles.bestValue, { color: textOnScene }]}>{shownBest}</Text>
-        </View>
+        <Sticker color={CANDY.blue} style={styles.best} tilt={-2}>
+          <T font="display" size={11} style={styles.smallLabel}>
+            BEST
+          </T>
+          <T font="display" size={17}>
+            {shownBest}
+          </T>
+        </Sticker>
 
-        <View style={[styles.next, { backgroundColor: ui.surface, borderColor: ui.border }]}>
-          <Text style={[styles.nextLabel, { color: ui.textDim }]}>NEXT</Text>
+        <View style={{ flex: 1 }} />
+
+        <Sticker color={CANDY.pink} style={styles.next} tilt={2}>
+          <T font="display" size={13} style={styles.smallLabel}>
+            NEXT
+          </T>
           <PieceIcon tier={nextTier} theme={theme} size={36} />
-        </View>
+        </Sticker>
       </View>
 
       <View style={styles.scoreRow}>
         <View style={styles.coins}>
-          <CoinIcon size={16} />
-          <Text style={[styles.coinsText, { color: dimOnScene }]}>{s.coins}</Text>
+          <CoinIcon size={18} />
+          <Shout size={16} color={ui.heading}>
+            {s.coins}
+          </Shout>
         </View>
-        <Text style={[styles.score, { color: textOnScene }]}>{score}</Text>
-        <Animated.Text style={[styles.combo, { color: ui.accent, opacity: comboOpacity }]}>
-          {comboText}
-        </Animated.Text>
+        <Shout size={40} color={ui.heading}>
+          {score}
+        </Shout>
+        <Animated.View style={[styles.comboWrap, { opacity: comboOpacity }]}>
+          <Shout size={18} color={CANDY.yellow}>
+            {comboText}
+          </Shout>
+        </Animated.View>
       </View>
 
       <GameCanvas theme={theme} scene={scene} engine={engine} />
 
       {state === 'paused' && (
         <Overlay
-          title="Paused"
+          title="PAUSED"
           ui={ui}
           buttons={[
-            { label: 'Resume', onPress: () => engine.resume(), primary: true },
-            { label: 'Restart', onPress: () => engine.reset() },
-            { label: 'Menu', onPress: () => openMenu(false) },
+            { label: 'Resume', onPress: () => engine.resume(), color: CANDY.green },
+            { label: 'Menu', onPress: openMenu, color: CANDY.blue, badge: s.claimable },
+            { label: 'Restart', onPress: () => engine.reset(), color: CANDY.orange },
           ]}
         />
       )}
 
       {state === 'over' && (
         <Overlay
-          title="Game over"
+          title="GAME OVER"
           ui={ui}
           buttons={[
-            { label: 'Play again', onPress: () => engine.reset(), primary: true },
-            { label: 'Menu', onPress: () => openMenu(false) },
+            { label: 'Play again', onPress: () => engine.reset(), color: CANDY.green },
+            { label: 'Menu', onPress: openMenu, color: CANDY.blue, badge: s.claimable },
           ]}
         >
-          <Text style={[styles.finalScore, { color: ui.text }]}>{score}</Text>
+          <Shout size={54} color={CANDY.yellow} style={styles.center}>
+            {score}
+          </Shout>
           {newBest ? (
-            <Text style={[styles.newBest, { color: ui.accent }]}>New best score!</Text>
+            <Sticker color={CANDY.pink} tilt={-3} style={styles.recordTag}>
+              <T font="display" size={18}>
+                NEW BEST SCORE!
+              </T>
+            </Sticker>
           ) : (
-            <Text style={[styles.overLine, { color: ui.textDim }]}>Best: {best}</Text>
+            <T font="semi" size={16} color={ui.textDim} style={styles.center}>
+              Best: {best}
+            </T>
           )}
           <View style={styles.biggest}>
             <PieceIcon tier={engine.highestTier} theme={theme} size={44} />
-            <Text style={[styles.overLine, { color: ui.textDim }]}>
-              Biggest: <Text style={{ color: ui.text, fontWeight: '700' }}>{theme.tiers[engine.highestTier].name}</Text>
-            </Text>
+            <T font="semi" size={16} color={ui.textDim}>
+              Biggest:{' '}
+              <T font="bold" size={16} color={ui.text}>
+                {theme.tiers[engine.highestTier].name}
+              </T>
+            </T>
           </View>
           {reward && (
-            <View style={[styles.reward, { backgroundColor: ui.surfaceAlt, borderColor: ui.border }]}>
+            <Sticker color={CANDY.yellow} style={styles.reward} tilt={1.5}>
               <View style={styles.rewardTotal}>
-                <CoinIcon size={24} />
-                <Text style={[styles.rewardValue, { color: ui.text }]}>+{reward.total}</Text>
+                <CoinIcon size={26} />
+                <T font="display" size={28} style={{ marginTop: 4 }}>
+                  +{reward.total}
+                </T>
               </View>
-              <Text style={[styles.rewardLine, { color: ui.textDim }]}>
+              <T font="semi" size={13}>
                 {[
                   `Score ${reward.fromScore}`,
                   reward.bigPiece > 0 && `Big piece +${reward.bigPiece}`,
@@ -227,8 +229,8 @@ export default function GameScreen() {
                 ]
                   .filter(Boolean)
                   .join('  ·  ')}
-              </Text>
-            </View>
+              </T>
+            </Sticker>
           )}
         </Overlay>
       )}
@@ -241,50 +243,35 @@ const styles = StyleSheet.create({
   hud: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     paddingHorizontal: 14,
     paddingTop: 6,
     paddingBottom: 4,
   },
-  button: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1 },
-  buttonText: { fontSize: 15, fontWeight: '700' },
+  pauseButton: { minWidth: 52 },
   dot: {
     position: 'absolute',
-    top: -6,
-    right: -6,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
+    top: -9,
+    right: -9,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
     paddingHorizontal: 4,
+    backgroundColor: '#FF3B5C',
+    borderWidth: 2,
+    borderColor: INK,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dotText: { fontSize: 11, fontWeight: '900' },
-  bestBox: { flex: 1, alignItems: 'center' },
-  bestLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  bestValue: { fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  next: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 4,
-    paddingLeft: 12,
-    paddingRight: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  nextLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  scoreRow: { alignItems: 'center', height: 62 },
-  coins: { position: 'absolute', left: 16, top: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  coinsText: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  score: { fontSize: 34, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  combo: { fontSize: 15, fontWeight: '800' },
-  finalScore: { fontSize: 48, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] },
-  newBest: { fontSize: 18, fontWeight: '800', textAlign: 'center' },
-  overLine: { fontSize: 16, textAlign: 'center' },
-  reward: { borderRadius: 14, borderWidth: 1, paddingVertical: 10, alignItems: 'center', gap: 2, marginBottom: 4 },
+  best: { paddingVertical: 3, paddingHorizontal: 12, alignItems: 'center', borderRadius: 14 },
+  next: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingLeft: 10, paddingRight: 4, borderRadius: 16 },
+  smallLabel: { marginTop: 2 },
+  scoreRow: { alignItems: 'center', height: 74 },
+  coins: { position: 'absolute', left: 16, top: 12, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  comboWrap: { transform: [{ rotate: '-3deg' }] },
+  center: { textAlign: 'center' },
+  recordTag: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 14, borderRadius: 14 },
+  reward: { paddingVertical: 8, alignItems: 'center', gap: 2, marginBottom: 4, borderRadius: 16 },
   rewardTotal: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rewardValue: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  rewardLine: { fontSize: 13 },
-  biggest: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 6 },
+  biggest: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 2 },
 });

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Palette } from '../ui/palette';
+import { StyleSheet, View } from 'react-native';
+import { ButtonLabel, Chunky, RainbowTitle, Sticker, T } from '../ui/kit';
+import { INK, type Palette } from '../ui/palette';
 
-export type OverlayButton = { label: string; onPress: () => void; primary?: boolean };
+export type OverlayButton = { label: string; onPress: () => void; color: string; badge?: number };
 
 /** Dimmed panel shown over the game (pause, game over). */
 export function Overlay({
@@ -18,25 +19,24 @@ export function Overlay({
 }) {
   return (
     <View style={styles.backdrop}>
-      <View style={[styles.card, { backgroundColor: ui.surface, borderColor: ui.border }]}>
-        <Text style={[styles.title, { color: ui.text }]}>{title}</Text>
+      <Sticker color={ui.surface} style={styles.card} tilt={-1.5}>
+        <View style={styles.title}>
+          <RainbowTitle text={title} size={40} />
+        </View>
         {children}
         {buttons.map((b) => (
-          <Pressable
-            key={b.label}
-            onPress={b.onPress}
-            style={({ pressed }) => [
-              styles.button,
-              b.primary
-                ? { backgroundColor: ui.accent }
-                : { backgroundColor: ui.surfaceAlt, borderColor: ui.border, borderWidth: 1 },
-              { opacity: pressed ? 0.8 : 1 },
-            ]}
-          >
-            <Text style={[styles.buttonText, { color: b.primary ? ui.onAccent : ui.text }]}>{b.label}</Text>
-          </Pressable>
+          <Chunky key={b.label} color={b.color} onPress={b.onPress}>
+            <ButtonLabel size={22}>{b.label}</ButtonLabel>
+            {!!b.badge && (
+              <View style={styles.badge}>
+                <T font="display" size={13} color="#FFFFFF" style={{ marginTop: 2 }}>
+                  {b.badge}
+                </T>
+              </View>
+            )}
+          </Chunky>
         ))}
-      </View>
+      </Sticker>
     </View>
   );
 }
@@ -44,13 +44,22 @@ export function Overlay({
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(20,8,40,0.6)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 28,
+    padding: 26,
   },
-  card: { width: '100%', maxWidth: 360, borderRadius: 22, borderWidth: 1, padding: 22, gap: 12 },
-  title: { fontSize: 28, fontWeight: '800', textAlign: 'center', marginBottom: 4 },
-  button: { paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
-  buttonText: { fontSize: 18, fontWeight: '800' },
+  card: { width: '100%', maxWidth: 360, padding: 20, gap: 12 },
+  title: { marginBottom: 4 },
+  badge: {
+    minWidth: 24,
+    height: 24,
+    borderRadius: 12,
+    paddingHorizontal: 5,
+    backgroundColor: '#FF3B5C',
+    borderWidth: 2,
+    borderColor: INK,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

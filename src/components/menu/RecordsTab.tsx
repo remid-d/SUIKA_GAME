@@ -1,6 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { THEMES } from '../../game/themes';
 import { useSettings } from '../../settings/SettingsContext';
+import { Shout, Sticker, T } from '../../ui/kit';
+import { CANDY, CANDY_LIST, INK } from '../../ui/palette';
 import { PieceIcon } from '../PieceIcon';
 
 /** Collection of the pieces created with the current theme, plus scores. */
@@ -15,23 +17,25 @@ export function RecordsTab() {
   return (
     <View>
       <View style={styles.stats}>
-        <Stat label={`BEST · ${theme.label.toUpperCase()}`} value={rec?.best ?? 0} ui={ui} />
-        <Stat label="BEST · ALL THEMES" value={s.best} ui={ui} />
+        <Stat label={theme.label} sub="best" value={rec?.best ?? 0} color={CANDY.yellow} tilt={-2} />
+        <Stat label="All themes" sub="best" value={s.best} color={CANDY.pink} tilt={1.5} />
       </View>
       <View style={styles.stats}>
-        <Stat label="GAMES" value={s.life.games} ui={ui} />
-        <Stat label="MERGES" value={s.life.merges} ui={ui} />
-        <Stat label="BEST COMBO" value={s.life.bestCombo > 0 ? `×${s.life.bestCombo}` : '–'} ui={ui} />
+        <Stat label="Games" value={s.life.games} color={CANDY.blue} tilt={1} />
+        <Stat label="Merges" value={s.life.merges} color={CANDY.green} tilt={-1.5} />
+        <Stat label="Combo" value={s.life.bestCombo > 0 ? `×${s.life.bestCombo}` : '–'} color={CANDY.orange} tilt={2} />
       </View>
 
       <View style={styles.titleRow}>
-        <Text style={[styles.section, { color: ui.textDim }]}>{theme.label.toUpperCase()} COLLECTION</Text>
-        <Text style={[styles.section, { color: ui.textDim }]}>
+        <Shout size={22} color={ui.heading}>
+          {theme.label} collection
+        </Shout>
+        <Shout size={22} color={CANDY.yellow}>
           {found}/{theme.tiers.length}
-        </Text>
+        </Shout>
       </View>
-      <View style={[styles.bar, { backgroundColor: ui.surfaceAlt }]}>
-        <View style={[styles.barFill, { backgroundColor: ui.accent, width: `${(found / theme.tiers.length) * 100}%` }]} />
+      <View style={styles.bar}>
+        <View style={[styles.barFill, { width: `${(found / theme.tiers.length) * 100}%` }]} />
       </View>
 
       <View style={styles.grid}>
@@ -39,51 +43,75 @@ export function RecordsTab() {
           const count = made[i] ?? 0;
           const known = count > 0;
           return (
-            <View key={i} style={[styles.cell, { backgroundColor: ui.surface, borderColor: ui.border }]}>
-              <Text style={[styles.size, { color: ui.textDim }]}>#{i + 1}</Text>
+            <Sticker
+              key={i}
+              color={known ? CANDY_LIST[i % CANDY_LIST.length] : ui.surface}
+              tilt={i % 2 ? 1.5 : -1.5}
+              style={styles.cell}
+            >
+              <View style={styles.sizeTag}>
+                <T font="display" size={11} color="#FFFFFF" style={{ marginTop: 2 }}>
+                  #{i + 1}
+                </T>
+              </View>
               <View style={!known && styles.unknown}>
                 <PieceIcon tier={i} theme={theme} size={52} />
               </View>
-              <Text style={[styles.name, { color: known ? ui.text : ui.textDim }]} numberOfLines={1}>
+              <T font="bold" size={13} color={known ? INK : ui.textDim} numberOfLines={1} style={styles.name}>
                 {known ? t.name : '???'}
-              </Text>
-              <Text style={[styles.count, { color: ui.textDim }]}>{known ? `×${count}` : 'not made yet'}</Text>
-            </View>
+              </T>
+              <T font="display" size={13} color={known ? INK : ui.textDim}>
+                {known ? `×${count}` : 'not yet'}
+              </T>
+            </Sticker>
           );
         })}
       </View>
-      <Text style={[styles.hint, { color: ui.textDim }]}>
-        Each theme has its own collection. Change theme in the Shop to fill another one.
-      </Text>
+      <T font="semi" size={13} color={ui.textDim} style={styles.hint}>
+        Each theme has its own collection. Change theme in the Shop to fill another one!
+      </T>
     </View>
   );
 }
 
-function Stat({ label, value, ui }: { label: string; value: number | string; ui: ReturnType<typeof useSettings>['ui'] }) {
+function Stat({ label, sub, value, color, tilt }: { label: string; sub?: string; value: number | string; color: string; tilt: number }) {
   return (
-    <View style={[styles.stat, { backgroundColor: ui.surface, borderColor: ui.border }]}>
-      <Text style={[styles.statLabel, { color: ui.textDim }]} numberOfLines={1}>
+    <Sticker color={color} tilt={tilt} style={styles.stat}>
+      <T font="bold" size={12} numberOfLines={1}>
         {label}
-      </Text>
-      <Text style={[styles.statValue, { color: ui.text }]}>{value}</Text>
-    </View>
+        {sub ? ` · ${sub}` : ''}
+      </T>
+      <T font="display" size={24} style={{ marginTop: 4 }}>
+        {value}
+      </T>
+    </Sticker>
   );
 }
 
 const styles = StyleSheet.create({
-  stats: { flexDirection: 'row', gap: 10, marginBottom: 10 },
-  stat: { flex: 1, borderRadius: 14, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 12 },
-  statLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
-  statValue: { fontSize: 22, fontWeight: '900', marginTop: 2, fontVariant: ['tabular-nums'] },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14, marginBottom: 8 },
-  section: { fontSize: 13, fontWeight: '700', letterSpacing: 1.2 },
-  bar: { height: 8, borderRadius: 4, overflow: 'hidden', marginBottom: 14 },
-  barFill: { height: 8, borderRadius: 4 },
+  stats: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  stat: { flex: 1, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16 },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, marginBottom: 8 },
+  bar: {
+    height: 16,
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 16,
+    borderWidth: 3,
+    borderColor: INK,
+    backgroundColor: '#FFFFFF',
+  },
+  barFill: { height: '100%', backgroundColor: CANDY.green },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { width: '31%', flexGrow: 1, borderRadius: 16, borderWidth: 1, padding: 10, alignItems: 'center' },
-  size: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '800' },
-  unknown: { opacity: 0.12 },
-  name: { fontSize: 13, fontWeight: '800', marginTop: 6 },
-  count: { fontSize: 12, marginTop: 2, fontVariant: ['tabular-nums'] },
-  hint: { fontSize: 13, textAlign: 'center', marginTop: 14 },
+  cell: { width: '31%', flexGrow: 1, padding: 8, alignItems: 'center', borderRadius: 18 },
+  sizeTag: {
+    alignSelf: 'flex-start',
+    backgroundColor: INK,
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  unknown: { opacity: 0.15 },
+  name: { marginTop: 4 },
+  hint: { textAlign: 'center', marginTop: 16 },
 });

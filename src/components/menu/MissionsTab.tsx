@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { DAILY_BONUS } from '../../game/economy';
 import { feedback } from '../../game/feedback';
 import { ACHIEVEMENTS, dailyMissions, missionProgress, type Mission, type Stats } from '../../game/missions';
 import { THEMES } from '../../game/themes';
 import { useSettings } from '../../settings/SettingsContext';
+import { ButtonLabel, Chunky, Shout, Sticker, T } from '../../ui/kit';
+import { CANDY, CANDY_LIST, INK } from '../../ui/palette';
 import { CoinIcon } from '../Coin';
 
 /** Daily bonus, 3 daily missions and one-time achievements, all paid in coins. */
@@ -23,32 +25,38 @@ export function MissionsTab() {
 
   return (
     <View>
-      <View style={[styles.daily, { backgroundColor: ui.surface, borderColor: ui.border }]}>
-        <CoinIcon size={30} />
+      <Sticker color={CANDY.yellow} tilt={-1.5} style={styles.daily}>
+        <T size={34}>🎁</T>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: ui.text }]}>Daily bonus</Text>
-          <Text style={[styles.sub, { color: ui.textDim }]}>
-            {s.dailyAvailable ? `+${DAILY_BONUS} coins waiting for you` : 'Claimed. Come back tomorrow!'}
-          </Text>
+          <T font="display" size={20} style={{ marginTop: 3 }}>
+            Daily gift
+          </T>
+          <T font="semi" size={13}>
+            {s.dailyAvailable ? `+${DAILY_BONUS} coins waiting for you!` : 'Claimed! Come back tomorrow.'}
+          </T>
         </View>
         {s.dailyAvailable && (
           <ClaimButton
             reward={DAILY_BONUS}
-            ui={ui}
             onPress={() => {
               if (s.claimDaily() > 0) feedback.coins();
             }}
           />
         )}
-      </View>
+      </Sticker>
 
       <View style={styles.titleRow}>
-        <Text style={[styles.section, { color: ui.textDim }]}>TODAY</Text>
-        <Text style={[styles.section, { color: ui.textDim }]}>new missions at midnight</Text>
+        <Shout size={22} color={ui.heading}>
+          Today
+        </Shout>
+        <T font="semi" size={12} color={ui.textDim}>
+          new missions at midnight
+        </T>
       </View>
-      {daily.map((m) => (
+      {daily.map((m, i) => (
         <MissionRow
           key={m.id}
+          index={i}
           mission={m}
           title={m.title(theme)}
           stats={s.today}
@@ -57,10 +65,15 @@ export function MissionsTab() {
         />
       ))}
 
-      <Text style={[styles.section, styles.sectionAlone, { color: ui.textDim }]}>ACHIEVEMENTS</Text>
-      {achievements.map((m) => (
+      <View style={styles.titleRow}>
+        <Shout size={22} color={ui.heading}>
+          Achievements
+        </Shout>
+      </View>
+      {achievements.map((m, i) => (
         <MissionRow
           key={m.id}
+          index={i + 3}
           mission={m}
           title={m.title(theme)}
           stats={s.life}
@@ -73,12 +86,14 @@ export function MissionsTab() {
 }
 
 function MissionRow({
+  index,
   mission,
   title,
   stats,
   claimed,
   onClaim,
 }: {
+  index: number;
   mission: Mission;
   title: string;
   stats: Stats;
@@ -88,70 +103,67 @@ function MissionRow({
   const { ui } = useSettings();
   const p = missionProgress(mission, stats);
   const showCount = mission.metric !== 'bestTier';
+  const color = claimed ? ui.surfaceAlt : CANDY_LIST[(index + 1) % CANDY_LIST.length];
   return (
-    <View style={[styles.row, { backgroundColor: ui.surface, borderColor: ui.border, opacity: claimed ? 0.55 : 1 }]}>
+    <Sticker color={color} tilt={index % 2 ? 0.8 : -0.8} style={[styles.row, claimed && { opacity: 0.6 }]}>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.title, { color: ui.text }]}>{title}</Text>
+        <T font="bold" size={15} color={claimed ? ui.textDim : INK}>
+          {title}
+        </T>
         <View style={styles.progressRow}>
-          <View style={[styles.bar, { backgroundColor: ui.surfaceAlt }]}>
-            <View style={[styles.barFill, { backgroundColor: ui.accent, width: `${p.ratio * 100}%` }]} />
+          <View style={styles.bar}>
+            <View style={[styles.barFill, { width: `${p.ratio * 100}%` }]} />
           </View>
           {showCount && (
-            <Text style={[styles.count, { color: ui.textDim }]}>
+            <T font="display" size={12} color={claimed ? ui.textDim : INK} style={{ marginTop: 2 }}>
               {p.value.toLocaleString('en-US')}/{mission.target.toLocaleString('en-US')}
-            </Text>
+            </T>
           )}
         </View>
       </View>
       {claimed ? (
-        <Text style={[styles.done, { color: ui.textDim }]}>✓ Done</Text>
+        <T font="display" size={15} color={ui.textDim}>
+          ✓ Done
+        </T>
       ) : p.done ? (
-        <ClaimButton reward={mission.reward} ui={ui} onPress={onClaim} />
+        <ClaimButton reward={mission.reward} onPress={onClaim} />
       ) : (
         <View style={styles.reward}>
-          <CoinIcon size={16} />
-          <Text style={[styles.rewardText, { color: ui.text }]}>{mission.reward}</Text>
+          <CoinIcon size={18} />
+          <T font="display" size={16} style={{ marginTop: 3 }}>
+            {mission.reward}
+          </T>
         </View>
       )}
-    </View>
+    </Sticker>
   );
 }
 
-function ClaimButton({ reward, ui, onPress }: { reward: number; ui: ReturnType<typeof useSettings>['ui']; onPress: () => void }) {
+function ClaimButton({ reward, onPress }: { reward: number; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.claim, { backgroundColor: ui.accent, opacity: pressed ? 0.8 : 1 }]}
-    >
+    <Chunky small color={CANDY.green} onPress={onPress}>
       <CoinIcon size={16} />
-      <Text style={[styles.claimText, { color: ui.onAccent }]}>+{reward}</Text>
-    </Pressable>
+      <ButtonLabel size={16}>+{reward}</ButtonLabel>
+    </Chunky>
   );
 }
 
 const styles = StyleSheet.create({
-  daily: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1 },
-  title: { fontSize: 15, fontWeight: '800' },
-  sub: { fontSize: 13, marginTop: 2 },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 22, marginBottom: 10 },
-  section: { fontSize: 13, fontWeight: '700', letterSpacing: 1.2 },
-  sectionAlone: { marginTop: 22, marginBottom: 10 },
-  row: {
+  daily: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginBottom: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 12, borderRadius: 18 },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  bar: { flex: 1, height: 14, borderRadius: 7, overflow: 'hidden', borderWidth: 2.5, borderColor: INK, backgroundColor: '#FFFFFF' },
+  barFill: { height: '100%', backgroundColor: INK },
+  reward: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 10,
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: INK,
+    borderRadius: 999,
+    paddingVertical: 3,
+    paddingHorizontal: 9,
   },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  bar: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: 8, borderRadius: 4 },
-  count: { fontSize: 12, fontVariant: ['tabular-nums'] },
-  reward: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  rewardText: { fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  claim: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12 },
-  claimText: { fontSize: 15, fontWeight: '900' },
-  done: { fontSize: 14, fontWeight: '800' },
 });
