@@ -157,7 +157,7 @@ export default function GameScreen() {
     <SafeAreaView style={[styles.screen, { backgroundColor: scene.background }]}>
       <View style={styles.hud}>
         <Chunky small color={CANDY.yellow} onPress={() => engine.pause()} faceStyle={styles.pauseFace}>
-          <ButtonLabel size={24}>II</ButtonLabel>
+          <ButtonLabel size={22}>II</ButtonLabel>
           {s.claimable > 0 && (
             <Wiggle style={styles.dot}>
               <T font="display" size={11} color="#FFFFFF" style={{ marginTop: 2 }}>
@@ -342,7 +342,8 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   // Pause, Best and Next share one height: the Next sticker with its 50 px preview.
-  pauseFace: { height: HUD_HEIGHT, minWidth: HUD_HEIGHT, paddingVertical: 0 },
+  // Narrow, so Best sits left of the centered score instead of above it.
+  pauseFace: { height: HUD_HEIGHT, width: 44, paddingVertical: 0, paddingHorizontal: 0 },
   dot: {
     position: 'absolute',
     top: -9,
