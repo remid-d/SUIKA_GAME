@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ButtonLabel, Chunky, RainbowTitle, Sticker, T } from '../ui/kit';
 import { PopIn, Wiggle } from '../ui/motion';
@@ -27,9 +27,11 @@ export function Overlay({
   buttons: OverlayButton[];
   children?: ReactNode;
 }) {
+  const [skip, setSkip] = useState(false);
   return (
-    <View style={styles.backdrop}>
-      <PopIn touchable from={0.5} style={styles.cardWrap}>
+    // A touch anywhere ends the pop-in at once, so buttons are full size and in place for the tap.
+    <View style={styles.backdrop} onTouchStart={() => setSkip(true)}>
+      <PopIn touchable finish={skip} from={0.5} style={styles.cardWrap}>
         <Sticker color={PANEL} style={styles.card} tilt={-1.5}>
           <View style={styles.title}>
             <View style={[styles.titleBand, { backgroundColor: CANDY.yellow }]} />
@@ -37,7 +39,7 @@ export function Overlay({
           </View>
           {children}
           {buttons.map((b, i) => (
-            <PopIn touchable key={b.label} delay={60 + i * 60} from={0.4}>
+            <PopIn touchable finish={skip} key={b.label} delay={150 + i * 80} from={0.4}>
               <Chunky color={b.color} onPress={b.onPress}>
                 <ButtonLabel size={22}>{b.label}</ButtonLabel>
                 {!!b.badge && (

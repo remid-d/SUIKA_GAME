@@ -8,12 +8,14 @@ import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
  * Set `touchable` when it contains buttons: the animation then runs on the JS side so
  * React Native always knows the real size and position of the buttons, and taps work
  * while it plays (with the native driver, they are checked against the starting size).
+ * Set `finish` to jump straight to the end (the player tapped during the animation).
  */
 export function PopIn({
   children,
   delay = 0,
   from = 0.6,
   touchable = false,
+  finish = false,
   style,
 }: {
   children: ReactNode;
@@ -21,10 +23,17 @@ export function PopIn({
   /** Starting scale. */
   from?: number;
   touchable?: boolean;
+  finish?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
+    if (!finish) return;
+    v.stopAnimation();
+    v.setValue(1);
+  }, [finish, v]);
+  useEffect(() => {
+    if (finish) return;
     const anim = Animated.spring(v, {
       toValue: 1,
       delay,
@@ -34,7 +43,7 @@ export function PopIn({
     });
     anim.start();
     return () => anim.stop();
-  }, [v, delay, touchable]);
+  }, [v, delay, touchable, finish]);
   return (
     <Animated.View
       style={[
