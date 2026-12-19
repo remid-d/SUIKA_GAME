@@ -12,6 +12,7 @@ export const THEME_PRICES: Record<ThemeId, number> = {
   sports: 500,
   gems: 800,
   monkeys: 1200,
+  mimi: 1500,
 };
 
 /**

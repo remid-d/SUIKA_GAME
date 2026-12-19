@@ -895,6 +895,7 @@ const DECOR: Record<ThemeId, (c: SkCanvas, tier: number, base: string) => void> 
   sports,
   fruits,
   monkeys: () => {}, // pictures only (pieceImages.ts)
+  mimi: () => {}, // pictures only (pieceImages.ts)
 };
 
 /** Draw the details of one piece. Canvas must already be in unit space (see render.ts). */

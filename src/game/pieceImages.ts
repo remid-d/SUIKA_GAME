@@ -126,6 +126,22 @@ const SETS: Partial<Record<ThemeId, PictureSet>> = {
       require('../../assets/pieces/monkeys/11-gorilla.png'),
     ],
   },
+  mimi: {
+    pad: 1, // round photos, exactly the piece's circle
+    sources: [
+      require('../../assets/pieces/mimi/01-mimi.png'),
+      require('../../assets/pieces/mimi/02-mimi.png'),
+      require('../../assets/pieces/mimi/03-mimi.png'),
+      require('../../assets/pieces/mimi/04-mimi.png'),
+      require('../../assets/pieces/mimi/05-mimi.png'),
+      require('../../assets/pieces/mimi/06-mimi.png'),
+      require('../../assets/pieces/mimi/07-mimi.png'),
+      require('../../assets/pieces/mimi/08-mimi.png'),
+      require('../../assets/pieces/mimi/09-mimi.png'),
+      require('../../assets/pieces/mimi/10-mimi.png'),
+      require('../../assets/pieces/mimi/11-mimi.png'),
+    ],
+  },
 };
 
 export type PiecePicture = { image: SkImage; pad: number };

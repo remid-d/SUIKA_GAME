@@ -25,6 +25,8 @@ const EMOJI: Record<ThemeId, EmojiSpec[]> = {
   fruits: [null, null, null, null, null, null, null, null, null, null, null],
   // Monkeys are pictures only (pieceImages.ts); plain discs while they load.
   monkeys: [null, null, null, null, null, null, null, null, null, null, null],
+  // Mimi boy is pictures only (pieceImages.ts); plain discs while they load.
+  mimi: [null, null, null, null, null, null, null, null, null, null, null],
 };
 
 export type PieceEmoji = { image: SkImage; round: boolean };

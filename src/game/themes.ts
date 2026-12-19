@@ -1,7 +1,7 @@
 // Each theme is pure data: 11 tiers (smallest → largest) plus scene colors
 // for dark and light mode. Gameplay is identical across themes.
 
-export type ThemeId = 'space' | 'ocean' | 'gems' | 'animals' | 'sports' | 'fruits' | 'monkeys';
+export type ThemeId = 'space' | 'ocean' | 'gems' | 'animals' | 'sports' | 'fruits' | 'monkeys' | 'mimi';
 
 export type TierStyle = { name: string; color: string };
 
@@ -147,6 +147,24 @@ export const THEMES: Record<ThemeId, Theme> = {
       t('Chimpanzee', '#4A3528'),
       t('Orangutan', '#D9622A'),
       t('Gorilla', '#2E2E33'),
+    ],
+  },
+  mimi: {
+    id: 'mimi',
+    label: 'Mimi boy',
+    scenes: { dark: s('#2A1A12', '#3D271B', '#F08A3C'), light: s('#FFF1E3', '#FFE0C2', '#D9692A') },
+    tiers: [
+      t('Chill Mimi', '#E08A3A'),
+      t('Shades Mimi', '#6B5A3A'),
+      t('Ninja Mimi', '#3A3D45'),
+      t('Curly Mimi', '#E3D6C2'),
+      t('Kiss Mimi', '#3F5E9E'),
+      t('Sunset Mimi', '#E8892E'),
+      t('Mountain Mimi', '#6FA6D9'),
+      t('Golden Mimi', '#F07A1A'),
+      t('Serious Mimi', '#7A6E66'),
+      t('Tongue Mimi', '#E9E4DA'),
+      t('Cassoulet Mimi', '#C9A15A'),
     ],
   },
 };
