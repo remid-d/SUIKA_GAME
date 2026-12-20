@@ -1,7 +1,7 @@
 // Each theme is pure data: 11 tiers (smallest → largest) plus scene colors
 // for dark and light mode. Gameplay is identical across themes.
 
-export type ThemeId = 'space' | 'ocean' | 'gems' | 'animals' | 'sports' | 'fruits' | 'monkeys' | 'mimi';
+export type ThemeId = 'space' | 'ocean' | 'gems' | 'animals' | 'sports' | 'fruits' | 'monkeys' | 'mimi' | 'manhattan';
 
 export type TierStyle = { name: string; color: string };
 
@@ -165,6 +165,24 @@ export const THEMES: Record<ThemeId, Theme> = {
       t('Serious Mimi', '#7A6E66'),
       t('Tongue Mimi', '#E9E4DA'),
       t('Cassoulet Mimi', '#C9A15A'),
+    ],
+  },
+  manhattan: {
+    id: 'manhattan',
+    label: 'Manhattan',
+    scenes: { dark: s('#1E1A14', '#2E271D', '#C9A26B'), light: s('#F7F0E4', '#EADDC6', '#8A6A3F') },
+    tiers: [
+      t('Puzzle Nap', '#8B6B4A'),
+      t('Grass Lounge', '#5E9A3A'),
+      t('Deck Chair', '#9A8C78'),
+      t('Big Yawn', '#B89470'),
+      t('Red Throne', '#C8323A'),
+      t('Table Sprawl', '#D9A85A'),
+      t('Blep', '#C9B08F'),
+      t('Couch King', '#5A5F6B'),
+      t('Lawn Stroll', '#6FAF3F'),
+      t('Sun Nap', '#B8653A'),
+      t('Blanket Burrito', '#E9E1D0'),
     ],
   },
 };

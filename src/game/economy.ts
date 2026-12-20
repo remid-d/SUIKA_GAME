@@ -13,6 +13,7 @@ export const THEME_PRICES: Record<ThemeId, number> = {
   gems: 800,
   monkeys: 1200,
   mimi: 1500,
+  manhattan: 1500,
 };
 
 /**

@@ -142,6 +142,22 @@ const SETS: Partial<Record<ThemeId, PictureSet>> = {
       require('../../assets/pieces/mimi/11-mimi.png'),
     ],
   },
+  manhattan: {
+    pad: 1, // round photos, exactly the piece's circle
+    sources: [
+      require('../../assets/pieces/manhattan/01-manhattan.png'),
+      require('../../assets/pieces/manhattan/02-manhattan.png'),
+      require('../../assets/pieces/manhattan/03-manhattan.png'),
+      require('../../assets/pieces/manhattan/04-manhattan.png'),
+      require('../../assets/pieces/manhattan/05-manhattan.png'),
+      require('../../assets/pieces/manhattan/06-manhattan.png'),
+      require('../../assets/pieces/manhattan/07-manhattan.png'),
+      require('../../assets/pieces/manhattan/08-manhattan.png'),
+      require('../../assets/pieces/manhattan/09-manhattan.png'),
+      require('../../assets/pieces/manhattan/10-manhattan.png'),
+      require('../../assets/pieces/manhattan/11-manhattan.png'),
+    ],
+  },
 };
 
 export type PiecePicture = { image: SkImage; pad: number };
